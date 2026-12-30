@@ -1,9 +1,17 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 export 'partners.dart' show zones, Zone, deliveryRate, canPickup;
+
+/// Switches for testing (make a payment fail, move an order on). Never in the app customers get.
+/// Build with --dart-define=DEMO=true to show them.
+const demoTools = bool.fromEnvironment('DEMO', defaultValue: kDebugMode);
 
 /// Business settings. Every number here is a placeholder the owner must confirm (PDF page 30, open items).
 class Config {
   static const slabs = [(km: 5, perTyre: 50), (km: 10, perTyre: 70), (km: 20, perTyre: 100)];
   static const minPerTyre = 50, pickupFee = 129, pickupMaxKm = 15, holdMinutes = 10, carYearsBack = 15, sameDayBufferMinutes = 30;
+
+  /// Service partners take no same-day order after this hour (24 hour clock).
+  static const lastHour = 19;
 
   /// Retread and refurbished tyres can be switched off here. The requirements (page 9) keep them off until a tyre
   /// specialist, a lawyer and an insurer approve; the user chose to sell them online.

@@ -1,6 +1,9 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
+import '../ui/contact.dart';
+import 'modify.dart';
+import '../data/partners.dart';
 import '../core/actions.dart';
 import '../core/feel.dart';
 import '../core/i18n.dart';
@@ -51,13 +54,13 @@ class Orders extends StatelessWidget {
           return Reveal(
               key: ValueKey(o.id), delay: i * 70,
               child: Tile(
-                  bg: l.bg, height: 384, padding: EdgeInsets.zero, pattern: .07, onTap: () => Go.to(context, '/order/${o.id}'), label: '${t(l.title)}, ${status(o)}, ${dayName(d, long: true)} ${dayMonth(d)}, ${o.slot}',
+                  bg: l.bg, height: 384, padding: EdgeInsets.zero, pattern: .07, onTap: () => Go.to(context, '/order/${o.id}'), label: '${t(l.title)}, ${status(o)}, ${dayName(d, long: true)} ${dayMonth(d)}, ${slotText(o.slot)}',
                   child: Stack(clipBehavior: Clip.hardEdge, children: [
                     Positioned(left: 0, right: 0, top: 104, bottom: 66, child: RepaintBoundary(child: OrderFilm(service: o.service, stage: at, moving: onRoad(o), v: v))),
                     Positioned(left: 20, top: 16, right: 16, child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t(l.title), style: ts(16, w: 700, c: ink)), const SizedBox(height: 3), Text(status(o), maxLines: 2, style: ts(31, w: 800, c: ink, h: 1.03))])),
                       const SizedBox(width: 10),
-                      Container(padding: const EdgeInsets.fromLTRB(13, 8, 13, 9), decoration: BoxDecoration(color: C.maroon, borderRadius: BorderRadius.circular(18)), child: Column(children: [Text(inDays(d), style: ts(19, w: 800, c: C.butter, h: 1.05)), Text(o.slot, style: ts(13.5, w: 650, c: C.butter))])),
+                      Container(padding: const EdgeInsets.fromLTRB(13, 8, 13, 9), decoration: BoxDecoration(color: C.maroon, borderRadius: BorderRadius.circular(18)), child: Column(children: [Text(inDays(d), style: ts(19, w: 800, c: C.butter, h: 1.05)), Text(o.slot == asap ? t('Soonest') : o.slot, style: ts(13.5, w: 650, c: C.butter))])),
                     ])),
                     Positioned(
                         left: 0, right: 0, bottom: 0, height: 74,
@@ -93,7 +96,7 @@ class VisitTile extends StatelessWidget {
     return Tile(
         bg: C.cream, padding: const EdgeInsets.fromLTRB(20, 17, 16, 14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t('Service visit'), style: ts(16, w: 700)), Text('${dayName(d)} ${dayMonth(d)}, ${v.slot}', style: ts(25, w: 800)), Text(extras.where((x) => v.services.contains(x.id)).map((x) => t(x.name)).join(', '), style: ts(16))])), const Pic('p-cross', h: 62)]),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t('Service visit'), style: ts(16, w: 700)), Text('${dayName(d)} ${dayMonth(d)}, ${slotText(v.slot)}', style: ts(25, w: 800)), Text(extras.where((x) => v.services.contains(x.id)).map((x) => t(x.name)).join(', '), style: ts(16))])), const Pic('p-cross', h: 62)]),
           Tap(
               onTap: () {
                 store.set((s) => s.visits = [for (final x in s.visits) x.id == v.id ? x.cancel() : x]);
@@ -152,11 +155,6 @@ class OrderPage extends StatelessWidget {
           Go.to(context, '/cart');
         }
 
-        void move() {
-          var dd = o.date, ss = o.slot;
-          sheet(context, t('Pick a new time'), (c) => StatefulBuilder(builder: (c, up) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [SlotPick(date: dd, slot: ss, service: o.service, from: nextDays(7), on: (a, b) => up(() { dd = a; ss = b; })), const SizedBox(height: 14), Btn(t('Move to {d}, {s}', {'d': dayMonth(fromKey(dd)), 's': ss}), full: true, onTap: () { Feel.bolt(); patch(o.id, (o) => o.copy(date: dd, slot: ss)); Navigator.pop(c); toast(context, t('Moved. See you then.')); })])));
-        }
-
         void kill(int k) => sheet(context, live(o).length > 1 ? t('Cancel these tyres?') : t('Cancel the order?'), (c) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Text(paid ? t('{p} goes back to the way you paid, in 5 to 7 working days.', {'p': rupee(refundOf(o, k))}) : t('Nothing was charged, so nothing to refund.')), const SizedBox(height: 18), Row(children: [Btn(t('Yes, cancel'), kind: Kind.soft, onTap: () { cancelSub(o.id, k); Navigator.pop(c); toast(context, t('Cancelled')); }), const SizedBox(width: gap), Expanded(child: Btn(t('Keep it'), full: true, onTap: () => Navigator.pop(c)))])]));
         Future<void> bill(int k) async {
           Feel.bolt();
@@ -173,7 +171,7 @@ class OrderPage extends StatelessWidget {
             bg: headBg, height: wide ? 470 : 372, padding: EdgeInsets.zero, pattern: .08,
             child: Stack(clipBehavior: Clip.hardEdge, children: [
               if (stage != null) Positioned(left: 0, right: 0, bottom: 0, height: wide ? 270 : 214, child: RepaintBoundary(child: OrderFilm(service: o.service, stage: i, moving: onRoad(o), v: vv))),
-              Positioned(left: 20, top: 18, right: 20, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t(l.title), style: ts(16, w: 700, c: ink)), const SizedBox(height: 5), Shout(status(o), key: ValueKey(status(o)), size: wide ? 50 : 38, c: ink), const SizedBox(height: 8), Text('${dayName(d, long: true)} ${dayMonth(d)}, ${o.slot}', style: ts(18, w: 750, c: ink)), Text(o.service == Service.showroom ? t('Tyre It Showroom') : '${o.address?.line}, ${o.address?.pin}', maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(15, w: 550, c: ink))])),
+              Positioned(left: 20, top: 18, right: 20, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t(l.title), style: ts(16, w: 700, c: ink)), const SizedBox(height: 5), Shout(status(o), key: ValueKey(status(o)), size: wide ? 50 : 38, c: ink), const SizedBox(height: 8), Text('${dayName(d, long: true)} ${dayMonth(d)}, ${slotText(o.slot)}', style: ts(18, w: 750, c: ink)), Text(o.service == Service.showroom ? t('Service partner') : '${o.address?.line}, ${o.address?.pin}', maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(15, w: 550, c: ink))])),
             ]));
         final parts = <Widget>[
           if (o.pay == Pay.pending) Tile(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Text(t('Please do not pay twice. We check with the bank for you.')), const SizedBox(height: 12), Btn(t('Check the payment'), full: true, onTap: () => Go.to(context, '/waiting/${o.id}'))])),
@@ -181,14 +179,14 @@ class OrderPage extends StatelessWidget {
           if (o.pay == Pay.hold)
             Tile(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: o.ask == null
-                    ? [Row(children: [const Rolling(s: 50), const SizedBox(width: 14), Expanded(child: Text(t('You have paid nothing yet'), style: ts(22, w: 800)))]), const SizedBox(height: 8), Text(t('We ask the seller now. You pay only when they say yes.'))]
+                    ? [Row(children: [const Rolling(s: 50), const SizedBox(width: 14), Expanded(child: Text(t('You have paid nothing yet'), style: ts(22, w: 800)))]), const SizedBox(height: 8), Text(t('We ask the service partner now. You pay only when they say yes.'))]
                     : o.ask!
-                        ? [Text(t('The seller has your tyres'), style: ts(22, w: 800)), const SizedBox(height: 6), Text(t('Pay now to book your slot.')), const SizedBox(height: 12), Btn(t('Pay {p}', {'p': rupee(o.bill.total)}), full: true, onTap: () => Go.to(context, '/pay/${o.id}'))]
+                        ? [Text(t('The service partner has your tyres'), style: ts(22, w: 800)), const SizedBox(height: 6), Text(t('Pay now to book your slot.')), const SizedBox(height: 12), Btn(t('Pay {p}', {'p': rupee(o.bill.total)}), full: true, onTap: () => Go.to(context, '/pay/${o.id}'))]
                         : [Text(t('Sorry, they are gone'), style: ts(22, w: 800)), const SizedBox(height: 6), Text(t('You paid nothing. Here are other tyres in your size.')), const SizedBox(height: 12), Btn(t('See other tyres'), full: true, onTap: () => Go.to(context, '/shop'))])),
           if (onRoad(o)) Tile(bg: C.night, padding: EdgeInsets.zero, height: 170, onTap: () => Go.to(context, '/track/${o.id}'), label: t('Watch it on the map'), child: Stack(children: [Positioned.fill(child: LiveMap(o, still: true)), Positioned(left: 16, bottom: 14, child: IgnorePointer(child: Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11), decoration: BoxDecoration(color: C.butter, borderRadius: BorderRadius.circular(16)), child: Row(children: [Text(t('Watch it on the map'), style: ts(17, w: 750, c: C.maroon)), const SizedBox(width: 8), const Ico('next', s: 18, c: C.maroon)]))))])),
           if (stage != null && (paid || o.pay == Pay.pending)) Tile(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 30), child: _Road(o)),
           if (paid && stage != null && i < 4)
-            Tile(bg: C.maroon, pattern: .07, child: Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(o.service == Service.delivery ? t('Delivery code') : o.service == Service.pickup ? t('Car handover code') : t('Check-in code'), style: ts(21, w: 800)), const SizedBox(height: 4), Text(o.service == Service.delivery ? t('Tell it only when the tyres are in your hands.') : o.service == Service.pickup ? t('The driver needs it to take your car, and to give it back.') : t('Show it at the counter.'), style: ts(15))])), const SizedBox(width: 14), Text(o.otp, style: ts(46, w: 800, tab: true, ls: .03))])),
+            Tile(bg: C.maroon, pattern: .07, child: Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(o.service == Service.delivery ? t('Delivery code') : o.service == Service.pickup ? t('Car handover code') : t('Check-in code'), style: ts(21, w: 800)), const SizedBox(height: 4), Text(o.service == Service.delivery ? t('Tell it only when the tyres are in your hands.') : o.service == Service.pickup ? t('The driver needs it to take your car, and to give it back.') : t('Show it to the service partner.'), style: ts(15))])), const SizedBox(width: 14), Text(o.otp, style: ts(46, w: 800, tab: true, ls: .03))])),
           if (o.service == Service.pickup && paid && stage != null)
             Tile(
                 bg: C.cream,
@@ -201,10 +199,12 @@ class OrderPage extends StatelessWidget {
                   if (i >= 2) ...[const SizedBox(height: 8), Kv(t('Kilometres'), inr(int.tryParse(car?.km ?? '') ?? 42180)), Kv(t('Fuel'), t('Half')), Text(t('Sample record for this demo.'), style: ts(14, c: C.mute))],
                   if (o.helper != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(t('{n} will hand over the car', {'n': o.helper!.name}), style: ts(16, w: 700))),
                 ])),
+          if (o.service != Service.showroom && stage != null && i < 4) ShareLocation(partnerById(o.subs.first.seller), note: o.service == Service.pickup ? 'Please collect my vehicle from here.' : 'Please deliver here.'),
           for (final (k, x) in o.subs.indexed)
             Tile(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [Expanded(child: Text(t(x.seller), style: ts(16, w: 750))), if (x.status != SubStatus.active) Text(x.status == SubStatus.refunded ? t('Refund started') : t('Cancelled'), style: ts(15, w: 750, c: C.redDeep))]),
+              Row(children: [Expanded(child: Text('${t('Service partner')} · ${t(partnerById(x.seller).area)}', style: ts(16, w: 750))), if (x.status != SubStatus.active) Text(x.status == SubStatus.refunded ? t('Refund started') : t('Cancelled'), style: ts(15, w: 750, c: C.redDeep))]),
+              if (x.status == SubStatus.active) Padding(padding: const EdgeInsets.only(top: 6), child: ContactRow(partnerById(x.seller), message: 'Hello, I am writing about my Tyre It order.')),
               for (final l in x.lines) Opacity(opacity: x.status == SubStatus.active ? 1 : .5, child: Padding(padding: const EdgeInsets.only(top: 10), child: Row(children: [TyrePic(tyreBySku(l.sku).img, h: 62), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${l.qty} × ${tyreBySku(l.sku).name}', style: ts(18, w: 750)), Text(tyreBySku(l.sku).size, style: ts(15, c: C.mute))])), Text(rupee(l.price * l.qty), style: ts(17, w: 700))]))),
               if (x.status == SubStatus.active && change) Tap(onTap: () => kill(k), child: SizedBox(height: 48, child: Align(alignment: Alignment.centerLeft, widthFactor: 1, child: Text(o.subs.length > 1 ? t('Cancel these tyres') : t('Cancel order'), style: ts(16, w: 700, c: C.redDeep))))),
             ])),
@@ -215,7 +215,7 @@ class OrderPage extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text(t('Invoices'), style: ts(21, w: 800)),
               const SizedBox(height: 5),
-              Text(t('The tyre invoice comes from the seller. Fitting or delivery is billed by Tyre It.'), style: ts(16)),
+              Text(t('The tyre invoice comes with your order. Fitting or delivery is billed by Tyre It.'), style: ts(16)),
               const SizedBox(height: 12),
               for (var k = 0; k < o.subs.length; k++) Padding(padding: const EdgeInsets.only(bottom: gap), child: Btn(o.subs.length > 1 ? t('Tyre invoice {n}', {'n': k + 1}) : t('Tyre invoice'), icon: 'doc', sm: true, kind: Kind.soft, full: true, onTap: () => bill(k))),
               if (o.bill.total > o.bill.tyres) Btn(t('Service invoice'), icon: 'doc', sm: true, kind: Kind.soft, full: true, onTap: () => bill(-1)),
@@ -229,7 +229,18 @@ class OrderPage extends StatelessWidget {
               const SizedBox(height: 10),
               Row(children: [for (var n = 1; n <= 5; n++) Expanded(child: Tap(onTap: () { Feel.bolt(); patch(o.id, (o) => o.copy(reviewed: n)); }, label: t('{n} of 5', {'n': n}), checked: o.reviewed == n, radio: true, child: Spring(to: o.reviewed >= n ? 1 : 0, delay: Duration(milliseconds: n * 60), spring: Springs.soft, builder: (_, v, k) => Opacity(opacity: .28 + .72 * v.clamp(0, 1), child: Transform.rotate(angle: v * math.pi * 2, child: k)), child: const Padding(padding: EdgeInsets.all(3), child: Pic('tyre-side', h: 56, cache: 180)))))]),
             ])),
-          Row(children: [Expanded(child: change && o.pay != Pay.hold ? Btn(t('Change time'), kind: Kind.soft, full: true, onTap: move) : Btn(t('Get help'), kind: Kind.soft, full: true, onTap: () => Go.to(context, '/help?order=${o.id}'))), const SizedBox(width: gap), Expanded(child: Btn(t('Buy again'), kind: Kind.soft, full: true, onTap: again))]),
+          if (change && o.pay != Pay.pending) Btn(t('Modify order'), icon: 'spanner', full: true, onTap: () => modifyOrder(context, o)),
+          if (stage != null && paid && i >= 3)
+            Tile(
+                bg: C.mint,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(t('Change or return'), style: ts(21, w: 800)),
+              const SizedBox(height: 6),
+              Text(changePromise(), style: ts(16)),
+              const SizedBox(height: 12),
+              Btn(t('Ask for it'), kind: Kind.dark, sm: true, full: true, onTap: () => Go.to(context, '/help?order=${o.id}&topic=Change')),
+            ])),
+          Row(children: [Expanded(child: Btn(t('Get help'), kind: Kind.soft, full: true, onTap: () => Go.to(context, '/help?order=${o.id}'))), const SizedBox(width: gap), Expanded(child: Btn(t('Buy again'), kind: Kind.soft, full: true, onTap: again))]),
         ];
         return Page2(header: Top(o.id, actions: [IcoBtn('help', label: t('Get help'), onTap: () => Go.to(context, '/help?order=${o.id}'))]), side: head, children: [for (final (n, p) in parts.indexed) Padding(padding: EdgeInsets.only(top: n == 0 && wide ? 0 : gap), child: p)]);
       });

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart';
+import '../data/partners.dart';
 import '../data/catalog.dart';
 import '../data/config.dart';
 import 'rules.dart';
@@ -27,11 +28,11 @@ Future<Uint8List> invoicePdf(Order o, int i) {
         build: (_) => DefaultTextStyle(
             style: TextStyle(color: ink, fontSize: 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(i >= 0 ? o.subs[i].seller : 'Tyre It', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)), Text('tyre it', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: PdfColor.fromHex('E0301E')))]),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(i >= 0 ? 'Service partner, ${partnerById(o.subs[i].seller).area}' : 'Tyre It', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)), Text('tyre it', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: PdfColor.fromHex('E0301E')))]),
               SizedBox(height: 6),
               Text('${i >= 0 ? 'Tyre invoice' : 'Service invoice'}   Order ${o.id}   ${at.day}/${at.month}/${at.year}'),
               SizedBox(height: 18),
-              Container(padding: const EdgeInsets.all(12), color: PdfColor.fromHex('FFF0D2'), child: Text('SAMPLE, not a tax invoice. The GST number, invoice number and tax split come from the seller\'s billing system at launch.', style: TextStyle(fontWeight: FontWeight.bold))),
+              Container(padding: const EdgeInsets.all(12), color: PdfColor.fromHex('FFF0D2'), child: Text('SAMPLE, not a tax invoice. The GST number, invoice number and tax split come from the billing system at launch.', style: TextStyle(fontWeight: FontWeight.bold))),
               SizedBox(height: 18),
               for (final r in rows) line(r.$1, rs(r.$2)),
               line('Total, GST included', rs(total), bold: true),

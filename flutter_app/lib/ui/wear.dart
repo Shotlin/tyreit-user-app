@@ -227,7 +227,7 @@ class _TreadCheckState extends State<TreadCheck> {
             info, const SizedBox(height: 10),
             Btn(t('Check my tyres'), icon: 'gauge', kind: Kind.dark, full: true, onTap: widget.onCheck),
             const SizedBox(height: 6),
-            Text(t('Drawing, not a measurement. Our showroom measures for free.'), textAlign: TextAlign.center, style: ts(13.5, w: 550, c: soft)),
+            Text(t('Drawing, not a measurement. The service partner measures it free.'), textAlign: TextAlign.center, style: ts(13.5, w: 550, c: soft)),
           ]);
           final glow = Container(width: tw * .8, height: tw * .8, decoration: BoxDecoration(shape: BoxShape.circle, color: C.white.withValues(alpha: .3)));
           return Stack(children: [

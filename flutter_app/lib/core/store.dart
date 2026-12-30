@@ -28,9 +28,12 @@ class MyCar {
 
 class Address {
   final String id, label, name, phone, line, pin;
-  const Address({required this.id, required this.label, required this.name, required this.phone, required this.line, required this.pin});
-  Map<String, dynamic> toJson() => {'id': id, 'label': label, 'name': name, 'phone': phone, 'line': line, 'pin': pin};
-  Address.from(Map<String, dynamic> j) : this(id: j['id'], label: j['label'], name: j['name'], phone: j['phone'], line: j['line'], pin: j['pin']);
+
+  /// Map link of the shared location, so the driver finds the exact gate.
+  final String? map;
+  const Address({required this.id, required this.label, required this.name, required this.phone, required this.line, required this.pin, this.map});
+  Map<String, dynamic> toJson() => {'id': id, 'label': label, 'name': name, 'phone': phone, 'line': line, 'pin': pin, 'map': ?map};
+  Address.from(Map<String, dynamic> j) : this(id: j['id'], label: j['label'], name: j['name'], phone: j['phone'], line: j['line'], pin: j['pin'], map: j['map']);
 }
 
 class Line {
@@ -85,7 +88,7 @@ class Order {
   final Helper? helper;
   final String? carId;
   const Order({required this.id, required this.at, required this.subs, required this.service, required this.date, required this.slot, this.address, required this.extras, required this.bill, required this.pay, this.ask, this.helper, required this.ref, required this.method, this.carId, required this.otp, this.reviewed = 0});
-  Order copy({String? date, String? slot, List<SubOrder>? subs, Pay? pay, bool? ask, String? ref, int? reviewed, String? method}) => Order(id: id, at: at, subs: subs ?? this.subs, service: service, date: date ?? this.date, slot: slot ?? this.slot, address: address, extras: extras, bill: bill, pay: pay ?? this.pay, ask: ask ?? this.ask, helper: helper, ref: ref ?? this.ref, method: method ?? this.method, carId: carId, otp: otp, reviewed: reviewed ?? this.reviewed);
+  Order copy({String? date, String? slot, List<SubOrder>? subs, Pay? pay, bool? ask, String? ref, int? reviewed, String? method, Address? address, List<String>? extras, Bill? bill}) => Order(id: id, at: at, subs: subs ?? this.subs, service: service, date: date ?? this.date, slot: slot ?? this.slot, address: address ?? this.address, extras: extras ?? this.extras, bill: bill ?? this.bill, pay: pay ?? this.pay, ask: ask ?? this.ask, helper: helper, ref: ref ?? this.ref, method: method ?? this.method, carId: carId, otp: otp, reviewed: reviewed ?? this.reviewed);
   Map<String, dynamic> toJson() => {'id': id, 'at': at, 'subs': [for (final s in subs) s.toJson()], 'service': service.name, 'date': date, 'slot': slot, 'address': address?.toJson(), 'extras': extras, 'bill': bill.toJson(), 'pay': pay.name, 'ask': ask, 'helper': _h(helper), 'ref': ref, 'method': method, 'carId': carId, 'otp': otp, 'reviewed': reviewed};
   Order.from(Map<String, dynamic> j) : this(id: j['id'], at: j['at'], subs: _list(j['subs'], SubOrder.from), service: _en(Service.values, j['service'], Service.showroom), date: j['date'], slot: j['slot'], address: j['address'] == null ? null : Address.from(Map<String, dynamic>.from(j['address'])), extras: List<String>.from(j['extras']), bill: Bill.from(Map<String, dynamic>.from(j['bill'])), pay: _en(Pay.values, j['pay'], Pay.pending), ask: j['ask'], helper: _hf(j['helper']), ref: j['ref'], method: j['method'], carId: j['carId'], otp: j['otp'], reviewed: j['reviewed'] ?? 0);
 }

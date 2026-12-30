@@ -232,8 +232,54 @@ class _ProductState extends State<Product> {
     super.dispose();
   }
 
+  /// The vehicle this purchase is for: a saved car's id, [otherVehicle], or null for the one in use.
+  late String? forCar = store.cart.where((l) => l.sku == widget.sku).firstOrNull?.car;
+  MyCar? get buyingFor => forCar == otherVehicle ? null : store.cars.where((c) => c.id == forCar).firstOrNull ?? store.activeCar;
+
+  void _for(String? id) {
+    Feel.bolt();
+    setState(() {
+      forCar = id;
+      warned = false;
+    });
+    // Already in the cart: move it to the newly chosen vehicle.
+    final l = store.cart.where((l) => l.sku == widget.sku).firstOrNull;
+    if (l != null) store.setQty(l.sku, l.qty, id ?? store.car);
+  }
+
+  /// Client change 19: buying for someone else's vehicle, or a second one, without touching the saved one.
+  void _another(Tyre x) {
+    // Every saved-vehicle model that is listed with this size.
+    final list = [
+      for (final v in vehicles)
+        for (final (k, ver) in v.variants.indexed)
+          if (ver.size == x.size || ver.rear == x.size) (v, k, ver)
+    ];
+    sheet(context, t('Add the other vehicle'), (c) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(t('Your saved vehicle stays as it is. These take {s}.', {'s': x.size}), style: ts(16, c: C.mute)),
+          const SizedBox(height: 12),
+          if (list.isEmpty) Text(t('No vehicle in our list takes this size.'), style: ts(17, w: 650)),
+          for (final (v, k, ver) in list)
+            Padding(padding: const EdgeInsets.only(bottom: gap), child: Tile(r: 22, padding: const EdgeInsets.fromLTRB(16, 12, 10, 12), label: '${v.name}, ${ver.name}', onTap: () {
+              final id = uid('car'), active = store.car;
+              store.set((s) {
+                s.cars = [...s.cars, MyCar(id: id, vehicle: v.id, variant: k, year: math.min(ver.to, DateTime.now().year), plate: '', km: '')];
+                s.car = active ?? id;
+              });
+              Navigator.pop(c);
+              _for(id);
+              toast(context, t('{car} is in your garage', {'car': v.model}));
+            }, child: Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(v.name, style: ts(19, w: 800)), Text('${ver.name}, ${ver.size}', style: ts(15, c: C.mute))])), Car(v, w: 110)]))),
+          const SizedBox(height: 6),
+          Btn(t('Just buy it, without saving a vehicle'), kind: Kind.soft, full: true, onTap: () {
+            Navigator.pop(c);
+            _for(otherVehicle);
+          }),
+        ]));
+  }
+
   void _add(Tyre x) {
-    if (fit(x, store.activeCar) == Fit.no && !warned) {
+    if (fit(x, buyingFor) == Fit.no && !warned) {
       Feel.no();
       setState(() {
         warned = true;
@@ -242,7 +288,7 @@ class _ProductState extends State<Product> {
       return;
     }
     final b = buyKey.currentContext?.findRenderObject() as RenderBox?;
-    store.setQty(x.sku, q);
+    store.setQty(x.sku, q, forCar ?? store.car);
     Feel.play('roll', .3);
     if (b != null && !calm()) _fly(b.localToGlobal(b.size.center(Offset.zero)), x);
     setState(() {});
@@ -277,7 +323,7 @@ class _ProductState extends State<Product> {
     final x = tyreOrNull(widget.sku);
     if (x == null) return Page2(header: Top(''), children: [const SizedBox(height: 60), Center(child: Shout(t('This tyre is no longer sold'), size: 34, align: TextAlign.center)), const SizedBox(height: 20), Btn(t('Go to the shop'), onTap: () => Go.to(context, '/shop'))]);
     return Watch((context, s) {
-      final b = x.maker, bg = C.brand(x.brand), ink = C.ink(bg), car = s.activeCar, f = fit(x, car), near = partnerFor(x.seg, s.pin), wide = isWide(context), w = MediaQuery.sizeOf(context).width, inCart = s.cart.where((l) => l.sku == x.sku).firstOrNull?.qty ?? 0;
+      final b = x.maker, bg = C.brand(x.brand), ink = C.ink(bg), car = buyingFor, f = fit(x, car), others_ = [for (final c in s.cars) if (c.id != car?.id && fit(x, c) == Fit.fits) c], near = partnerFor(x.seg, s.pin), wide = isWide(context), w = MediaQuery.sizeOf(context).width, inCart = s.cart.where((l) => l.sku == x.sku).firstOrNull?.qty ?? 0;
       final out = x.stock == Stock.out, dayN = deliveryDays(x, s.pin), fee = deliveryFee(q, s.pin), model = car == null ? '' : vehicleById(car.vehicle).model, vc = carSegment(car) == x.seg ? vehicleById(car!.vehicle) : vehicles.firstWhere((v) => v.seg == x.seg);
       final wheeled = !x.isTube && const {Segment.passengerCar, Segment.scv, Segment.lcv}.contains(x.seg), type = x.isTube ? t('Inner tube') : x.tubeless ? t('tubeless') : t('tube type'), cond = switch (x.condition) { Condition.brandNew => t('New'), Condition.retread => t('Retread'), Condition.refurbished => t('Refurbished') };
       final size = wide ? 460.0 : math.min(w * .88, 360.0);
@@ -315,7 +361,7 @@ class _ProductState extends State<Product> {
                       const SizedBox(height: 18),
                     ]),
                   ]))));
-      final fitTile = Tile(
+      final check = Tile(
           bg: f == Fit.fits ? C.mint : f == Fit.no ? C.red : C.cream, padding: const EdgeInsets.all(16),
           child: Row(children: [
             Mark(key: ValueKey(f), kind: f == Fit.fits ? 'yes' : f == Fit.no ? 'x' : 'q', s: 38),
@@ -323,6 +369,20 @@ class _ProductState extends State<Product> {
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(f == Fit.fits ? t('Fits your {car}', {'car': model}) : f == Fit.no ? t('Not for your {car}', {'car': model}) : t('Does it fit your vehicle?'), style: ts(19, w: 750)), Text(f == Fit.fits ? t('Exact match with the size listed for your version') : f == Fit.no ? t('Your {car} needs {s}', {'car': model, 's': carSizeText(car!)}) : t('Tell us your vehicle and we check the exact size'), style: ts(15))])),
             if (f != Fit.fits) Padding(padding: const EdgeInsets.only(left: 8), child: Btn(f == Fit.no ? t('Show my size') : t('Check'), sm: true, kind: f == Fit.no ? Kind.cream : Kind.red, onTap: () { if (f == Fit.no) { shopFilter.value = const Filter(); Go.to(context, '/shop'); } else { Go.to(context, '/add-car'); } })),
           ]));
+      // The warning stays; below it, the way out for a second vehicle.
+      final fitTile = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        check,
+        if (s.activeCar != null && (f != Fit.fits || forCar != null && forCar != s.car))
+          Padding(padding: const EdgeInsets.only(top: gap), child: Tile(bg: C.white, r: 22, padding: const EdgeInsets.all(14), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(forCar == otherVehicle ? t('Buying without a saved vehicle. Check the size yourself.') : t('Buying for another vehicle?'), style: ts(17, w: 750)),
+            const SizedBox(height: 8),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final c in others_) Btn(t('It is for my {car}', {'car': vehicleById(c.vehicle).model}), sm: true, kind: Kind.marigold, onTap: () => _for(c.id)),
+              if (forCar != null && forCar != s.car) Btn(t('Back to my {car}', {'car': vehicleById(s.activeCar!.vehicle).model}), sm: true, kind: Kind.soft, onTap: () => _for(null))
+              else Btn(t('Add it here'), sm: true, kind: Kind.dark, icon: 'plus', onTap: () => _another(x)),
+            ]),
+          ]))),
+      ]);
       Widget way(String n, String h, String p, String v) => MergeSemantics(child: Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Row(children: [Container(width: 44, height: 44, alignment: Alignment.center, decoration: const BoxDecoration(shape: BoxShape.circle, color: C.butter), child: Ico(n, s: 22, c: C.maroon)), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(h, style: ts(17, w: 700)), Text(p, style: ts(15, c: C.mute))])), const SizedBox(width: 8), Text(v, style: ts(17, w: 700))])));
       final cmp = s.compare.contains(x.sku);
       final others = tyres.where((t) => t.size == x.size && t.sku != x.sku && t.type == x.type && t.isNew == x.isNew && t.stock != Stock.out).toList();

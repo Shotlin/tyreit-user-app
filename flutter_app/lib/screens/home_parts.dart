@@ -43,11 +43,11 @@ class _RibbonState extends State<Ribbon> {
     if (front == null || lang != store.lang) {
       lang = store.lang;
       List<TextPainter> cut(List<String> l, TextStyle st) => [for (final s in l) ...[for (final w in s.split(' ')) _tp('$w ', st), _tp('\u0000', st)]];
-      front = cut([t('Exact size only'), t('GST in the price'), t('Invoice from the seller'), t('Pay after stock is sure')], ts(27, w: 800, c: C.butter, h: 1.1));
+      front = cut([t('Exact size only'), t('GST in the price'), t('Invoice with every tyre'), t('Pay after stock is sure')], ts(27, w: 800, c: C.butter, h: 1.1));
       rear = cut([for (final b in brands) b.name.toUpperCase()], ts(21, w: 800, c: C.maroon, h: 1.1));
     }
     return Semantics(
-        label: [t('Exact size only'), t('GST in the price'), t('Invoice from the seller'), t('Pay after stock is sure')].join('. '),
+        label: [t('Exact size only'), t('GST in the price'), t('Invoice with every tyre'), t('Pay after stock is sure')].join('. '),
         child: SizedBox(
             height: 172,
             child: ClipRect(
@@ -874,7 +874,7 @@ class Foot extends StatelessWidget {
                       padding: EdgeInsets.fromLTRB(g, 38, g, 0),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         Flex(direction: wide ? Axis.horizontal : Axis.vertical, crossAxisAlignment: wide ? CrossAxisAlignment.center : CrossAxisAlignment.stretch, children: [
-                          maybe(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t('Come say hello'), style: ts(wide ? 68 : 42, w: 800)), const SizedBox(height: 10), Text(partnerLines(myPartner(store)), style: ts(18, w: 550)), const SizedBox(height: 18), Wrap(spacing: 8, runSpacing: 8, children: [Btn(t('Get help'), kind: Kind.cream, onTap: () => Go.to(context, '/help')), Btn(t('Book a service'), kind: Kind.marigold, onTap: () => Go.to(context, '/service'))])])),
+                          maybe(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t('Your service partner'), style: ts(wide ? 68 : 42, w: 800)), const SizedBox(height: 10), Text(partnerLines(myPartner(store)), style: ts(18, w: 550)), const SizedBox(height: 18), Wrap(spacing: 8, runSpacing: 8, children: [Btn(t('Get help'), kind: Kind.cream, onTap: () => Go.to(context, '/help')), Btn(t('Book a service'), kind: Kind.marigold, onTap: () => Go.to(context, '/service'))])])),
                           const SizedBox(height: 18, width: 24),
                           maybe(Passing(builder: (_, p, k) => Transform.translate(offset: Offset(0, (1 - out(p * 1.5)) * 80), child: k), child: const ShopFront())),
                         ]),

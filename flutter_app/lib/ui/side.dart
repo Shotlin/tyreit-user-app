@@ -71,7 +71,8 @@ class _SideShellState extends State<SideShell> with SingleTickerProviderStateMix
   @override
   void initState() {
     super.initState();
-    c = AnimationController.unbounded(vsync: this, value: 0);
+    // Changing the language rebuilds this shell while the menu is open: start from where the menu really is.
+    c = AnimationController.unbounded(vsync: this, value: Side.open.value ? 1 : 0);
     WidgetsBinding.instance.addObserver(this);
     Side.open.addListener(_turn);
     widget.router.routerDelegate.addListener(_moved);

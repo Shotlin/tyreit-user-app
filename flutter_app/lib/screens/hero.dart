@@ -123,7 +123,7 @@ class _HeroFittingState extends State<HeroFitting> with Beating {
               child: ValueListenableBuilder(
                   valueListenable: act,
                   builder: (_, h, _) {
-                    final head = [t_('Tyres that fit your car.'), t_('Old ones off. New ones on.'), t_('And you drive away.')], sub = [t_('Tell us what you drive. We hide everything that does not fit.'), t_('Our fitters do it while you have chai.'), t_('Your first fitting at our showroom is free.')];
+                    final head = [t_('Tyres that fit your car.'), t_('Old ones off. New ones on.'), t_('And you drive away.')], sub = [t_('Tell us what you drive. We hide everything that does not fit.'), t_('The service partner does it while you have chai.'), t_('Your first fitting at the service partner is free.')];
                     final mine = car != null && h == 0;
                     return Column(key: ValueKey('$h${car?.id}${s.lang}'), crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Shout(mine ? t_('Your {car} wears', {'car': v.model}) : head[h], size: fs, c: C.maroon, delay: 120),

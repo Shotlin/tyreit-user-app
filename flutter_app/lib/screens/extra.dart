@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
+import '../data/partners.dart';
 import '../core/actions.dart';
 import '../core/feel.dart';
 import '../core/i18n.dart';
@@ -210,7 +211,7 @@ class _ServiceVisitState extends State<ServiceVisit> {
       store.set((s) => s.visits = [Visit(id: uid('SV'), date: date, slot: slot, services: [...pick], carId: s.car), ...s.visits]);
       Feel.done();
       if (!mounted) return;
-      toast(context, t('Booked. Pay at the counter.'));
+      toast(context, t('Booked. Pay the service partner.'));
       Go.to(context, '/orders');
     } on Offline {
       if (mounted) toast(context, t('No connection. Nothing was booked. Try again.'));
@@ -229,7 +230,7 @@ class _ServiceVisitState extends State<ServiceVisit> {
             ]));
         return Page2(
             header: Top(t('Book a service')), side: stage,
-            bar: Row(children: [Expanded(flex: 2, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [Price(total, size: 27), Text(t('pay at the counter'), style: ts(14, c: C.mute))])), const SizedBox(width: 10), Expanded(flex: 4, child: Btn(busy ? t('Booking…') : s.user == null ? t('Log in to go on') : t('Book the visit'), full: true, onTap: pick.isEmpty || busy ? null : _book))]),
+            bar: Row(children: [Expanded(flex: 2, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [Price(total, size: 27), Text(t('pay the service partner'), style: ts(14, c: C.mute))])), const SizedBox(width: 10), Expanded(flex: 4, child: Btn(busy ? t('Booking…') : s.user == null ? t('Log in to go on') : t('Book the visit'), full: true, onTap: pick.isEmpty || busy ? null : _book))]),
             children: [
               H2(t('What do you feel?'), size: 26, padding: const EdgeInsets.fromLTRB(4, 18, 4, 11)),
               Wrap(spacing: gap, runSpacing: gap, children: [for (final (id, say) in const [('balancing', 'Steering shakes at speed'), ('alignment', 'Car pulls to one side'), ('nitrogen', 'Long highway drives')]) Chip2(t(say), on: pick.contains(id), onTap: () { Feel.bolt(); setState(() => pick.contains(id) ? pick.remove(id) : pick.add(id)); })]),
@@ -268,7 +269,7 @@ class _CareState extends State<Care> {
           for (final (i, (o, sub, l)) in cards.indexed)
             Builder(builder: (_) {
               final k = '${o.id}${l.sku}', up = open == k;
-              return Reveal(key: ValueKey(k), delay: i * 70, turn: .03, child: _WarrantyCard(tyre: tyreBySku(l.sku), qty: l.qty, from: fromKey(o.date), order: o.id, seller: sub.seller, open: up, onTap: () { Feel.pop(); setState(() => open = up ? null : k); }));
+              return Reveal(key: ValueKey(k), delay: i * 70, turn: .03, child: _WarrantyCard(tyre: tyreBySku(l.sku), qty: l.qty, from: fromKey(o.date), order: o.id, seller: partnerById(sub.seller).area, open: up, onTap: () { Feel.pop(); setState(() => open = up ? null : k); }));
             }),
           H2(t('What the card promises'), size: 28, padding: const EdgeInsets.fromLTRB(4, 26, 4, 12)),
           Cols(2, [list(t('Covered'), true, const ['Faults in the rubber', 'Faults in the steel', 'Faults from the factory']), list(t('Not covered'), false, const ['Cuts', 'Punctures', 'Normal wear'])]),
@@ -334,7 +335,7 @@ class _WarrantyCard extends StatelessWidget {
                   ClipRRect(borderRadius: BorderRadius.circular(5), child: SizedBox(height: 9, child: Stack(fit: StackFit.expand, children: [ColoredBox(color: ink.withValues(alpha: .22)), Align(alignment: Alignment.centerLeft, child: Spring(from: 0, to: left, spring: Springs.slow, delay: const Duration(milliseconds: 350), builder: (_, v, _) => FractionallySizedBox(widthFactor: v.clamp(0, 1), heightFactor: 1, child: ColoredBox(color: ink))))]))),
                   const SizedBox(height: 5),
                   Text(t('{n} years from the maker', {'n': x.warranty}), style: ts(15, w: 650, c: ink)),
-                  AnimatedSize(duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic, alignment: Alignment.topCenter, child: !open ? const SizedBox(width: double.infinity) : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Dash(c: ink)), Text('${t('Order')} $order\n${t('Sold by {s}', {'s': t(seller)})}'), const SizedBox(height: 6), Text(t('Covers making faults. Cuts, punctures and normal wear are not covered. The maker decides each claim.')), const SizedBox(height: 12), Btn(t('Ask for a claim'), sm: true, kind: Kind.cream, full: true, onTap: () => Go.to(context, '/help?order=$order&topic=Warranty'))])),
+                  AnimatedSize(duration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic, alignment: Alignment.topCenter, child: !open ? const SizedBox(width: double.infinity) : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Dash(c: ink)), Text('${t('Order')} $order\n${t('Service partner')}, ${t(seller)}'), const SizedBox(height: 6), Text(t('Covers making faults. Cuts, punctures and normal wear are not covered. The maker decides each claim.')), const SizedBox(height: 12), Btn(t('Ask for a claim'), sm: true, kind: Kind.cream, full: true, onTap: () => Go.to(context, '/help?order=$order&topic=Warranty'))])),
                 ]))));
   }
 }
@@ -342,7 +343,7 @@ class _WarrantyCard extends StatelessWidget {
 /// Three steps of a claim. A tyre rolls from one to the next.
 class _ClaimRoad extends StatelessWidget {
   const _ClaimRoad();
-  static const steps = [('i-help', 'You tell us', 'A photo and a few words are enough to start.'), ('i-check', 'We look at the tyre', 'Bring it to the showroom, or keep it on the car.'), ('i-care', 'The maker decides', 'We send it in and tell you the answer.')];
+  static const steps = [('i-help', 'You tell us', 'A photo and a few words are enough to start.'), ('i-check', 'We look at the tyre', 'Take it to the service partner, or keep it on the vehicle.'), ('i-care', 'The maker decides', 'We send it in and tell you the answer.')];
   @override
   Widget build(BuildContext context) => Tile(
       bg: C.cream, padding: const EdgeInsets.fromLTRB(14, 18, 16, 18),
@@ -416,7 +417,7 @@ class _ReferState extends State<Refer> {
                           Positioned.fill(child: IgnorePointer(child: Live(builder: (_, k) => CustomPaint(painter: _Glint(k))))),
                         ]))))),
         const SizedBox(height: 26),
-        for (final (i, (pic, a, b)) in const [('i-refer', 'Send the code', 'On WhatsApp, by message, any way you like.'), ('i-home', 'Your friend comes by', 'They say the code at the counter.'), ('i-care', 'Both are remembered', 'The reward will be set by the showroom before launch.')].indexed)
+        for (final (i, (pic, a, b)) in const [('i-refer', 'Send the code', 'On WhatsApp, by message, any way you like.'), ('i-home', 'Your friend comes by', 'They tell the service partner the code.'), ('i-care', 'Both are remembered', 'The reward will be announced before launch.')].indexed)
           Reveal(from: Offset(i.isEven ? -80 : 80, 20), delay: i * 70, child: Padding(padding: const EdgeInsets.only(bottom: gap), child: Tile(bg: const Color(0xFFB81F12), r: 24, padding: const EdgeInsets.fromLTRB(14, 12, 16, 12), child: Row(children: [Pic(pic, h: 58), const SizedBox(width: 14), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${i + 1}. ${t(a)}', style: ts(20, w: 800, c: C.butter, h: 1.1)), const SizedBox(height: 2), Text(t(b), style: ts(16, w: 550, c: C.white, h: 1.2))]))])))),
       ]));
 }

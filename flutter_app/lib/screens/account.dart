@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../ui/contact.dart';
+import 'shop.dart' show PartnerCard;
 import '../core/actions.dart';
 import '../core/feel.dart';
 import '../core/i18n.dart';
@@ -88,7 +90,7 @@ class _WelcomeState extends State<Welcome> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) => Watch((context, s) {
         final z = MediaQuery.sizeOf(context), wide = isWide(context), small = z.height < 720, fs = wide ? math.min(math.min(z.width * .082, z.height * .155), 132.0) : math.min(z.width * .2, small ? 54.0 : 82.0);
-        final words = [t('Find it.'), t('Fit it.'), t('Tyre it.')], lines = [t('Five brands from Jhansi’s own dealers. Only the ones that fit.'), t('Come by. Our fitters do all four while you have chai.'), t('Or we bring them to your door, with invoice and warranty card.')];
+        final words = [t('Find it.'), t('Fit it.'), t('Tyre it.')], lines = [t('Five brands, MRF first. Only the ones that fit.'), t('Visit the service partner. All four are done while you have chai.'), t('Or we bring them to your door, with invoice and warranty card.')];
         const bgs = [C.marigold, C.red, C.mint];
         final bg = bgs[on], ink = C.ink(bg), film = wide ? z.height : math.max(230.0, z.height * (small ? .4 : .46));
         final buttons = Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -407,7 +409,7 @@ class Account extends StatelessWidget {
             Row2('globe', t('Language'), value: s.lang == 'en' ? 'English' : 'हिंदी', onTap: () => tog((s) => s.lang = s.lang == 'en' ? 'hi' : 'en')),
           ]),
           Rows([
-            Row2('flask', t('Demo controls'), onTap: () => sheet(context, t('Demo controls'), (_) => const BenchPanel())),
+            if (demoTools) Row2('flask', t('Demo controls'), onTap: () => sheet(context, t('Demo controls'), (_) => const BenchPanel())),
             if (s.user != null) Row2('back', t('Log out'), onTap: () { s.set((s) => s.user = null); toast(context, t('Logged out')); }),
           ]),
           const Padding(padding: EdgeInsets.symmetric(vertical: 26), child: Center(child: Logo(h: 60))),
@@ -462,7 +464,7 @@ class Addresses extends StatelessWidget {
       });
 }
 
-const _faq = [('Is fitting really free?', 'Your first fitting at our showroom is free. Balancing, alignment, pickup and delivery are extra and always shown before you pay.'), ('Can I cancel?', 'Yes, free of charge until your tyres are ready. The money goes back the way you paid.'), ('Who gives the warranty?', 'The tyre maker, through the seller on your invoice. We help you raise the claim.'), ('What if the size is wrong?', 'If the tyre does not match the size on your order, we change it at no cost. Unused tyres can come back within 7 days.')];
+const _faq = [('Is fitting really free?', 'Your first fitting at the service partner is free. Balancing, alignment, pickup and delivery are extra and always shown before you pay.'), ('Can I cancel?', 'Yes, free of charge until your tyres are ready. The money goes back the way you paid.'), ('Who gives the warranty?', 'The tyre maker, through the service partner on your invoice. We help you raise the claim.'), ('What if the size is wrong?', 'If the tyre does not match the size on your order, we change it at no cost.'), ('Is change or return free?', 'Yes. Change, return or replacement is free. If you change the size, you pay only the price difference.'), ('Can I change my order?', 'Yes, until your tyres are ready. Open the order and press Modify order.')];
 
 class HelpPage extends StatefulWidget {
   final String? order, topic;
@@ -507,7 +509,7 @@ class _HelpPageState extends State<HelpPage> {
         }
 
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Wrap(spacing: gap, runSpacing: gap, children: [for (final x in ['Order', 'Payment', 'Wrong tyre', 'Fitting', 'Warranty', 'Something else']) Chip2(t(x), on: topic == x, radio: true, bg: const Color(0x144B0D16), onTap: () { Feel.tick(); up(() => topic = x); })]),
+          Wrap(spacing: gap, runSpacing: gap, children: [for (final x in ['Order', 'Payment', 'Wrong tyre', 'Change', 'Fitting', 'Warranty', 'Something else']) Chip2(t(x), on: topic == x, radio: true, bg: const Color(0x144B0D16), onTap: () { Feel.tick(); up(() => topic = x); })]),
           if (store.orders.isNotEmpty) ...[Padding(padding: const EdgeInsets.fromLTRB(4, 16, 4, 7), child: Text(t('Which order?'), style: ts(15, w: 700))), Wrap(spacing: gap, runSpacing: gap, children: [for (final o in store.orders.take(4)) Chip2(o.id, on: ord == o.id, bg: const Color(0x144B0D16), onTap: () => up(() => ord = ord == o.id ? null : o.id))])],
           Field(t('What happened?'), note, lines: 4, max: 600, onChanged: (_) => up(() {})),
           const SizedBox(height: 16),
@@ -519,6 +521,9 @@ class _HelpPageState extends State<HelpPage> {
           header: Top(t('Help')),
           side: Tile(bg: C.mint, height: 226, padding: EdgeInsets.zero, pattern: .06, child: Stack(children: [const Positioned(right: 14, bottom: 22, child: Doodle('chat', w: 138)), Positioned(left: 20, top: 20, width: 230, child: Shout(t('What went flat?'), size: 38)), Positioned(left: 20, top: 104, width: 190, child: Text(t('Write to us and follow the answer here.'))), Positioned(left: 20, bottom: 18, child: Btn(t('Start a ticket'), sm: true, onTap: _ask))])),
           children: [
+            PartnerCard(myPartner(s)),
+            const SizedBox(height: gap),
+            ShareLocation(myPartner(s), note: 'I need help here.'),
             if (s.tickets.isNotEmpty) H2(t('Your tickets'), size: 24, padding: const EdgeInsets.fromLTRB(4, 24, 4, 11)),
             for (final x in s.tickets) Padding(padding: const EdgeInsets.only(bottom: gap), child: Reveal(key: ValueKey(x.id), child: Tile(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Row(children: [Expanded(child: Text(x.id, style: ts(18, w: 750))), Text(t(x.status == 'Open' ? 'Still open' : x.status), style: ts(15, w: 750, c: C.leaf))]), Text('${t(x.topic)}${x.order == null ? '' : ', ${x.order}'}\n${x.note}', style: ts(16))])))),
             H2(t('People ask'), size: 24, padding: const EdgeInsets.fromLTRB(4, 24, 4, 11)),
@@ -530,7 +535,7 @@ class _HelpPageState extends State<HelpPage> {
 
 class Privacy extends StatelessWidget {
   const Privacy({super.key});
-  static const _p = [('What we keep', 'Your number, name, addresses, cars and orders. In this demo they stay on this phone only.', C.blush), ('Why', 'To fit, deliver, bill and support your order. Nothing else.', C.marigold), ('Who sees it', 'The seller and the driver see only what they need for your order.', C.mint), ('Your choice', 'Alerts and WhatsApp are off until you switch them on. You can delete your data below.', C.cream)];
+  static const _p = [('What we keep', 'Your number, name, addresses, cars and orders. In this demo they stay on this phone only.', C.blush), ('Why', 'To fit, deliver, bill and support your order. Nothing else.', C.marigold), ('Who sees it', 'The service partner and the driver see only what they need for your order.', C.mint), ('Your choice', 'Alerts and WhatsApp are off until you switch them on. You can delete your data below.', C.cream)];
   @override
   Widget build(BuildContext context) => Page2(header: Top(t('Privacy and terms')), children: [
         for (final (i, (a, b, c)) in _p.indexed) Padding(padding: const EdgeInsets.only(bottom: gap), child: Reveal(from: Offset(i.isEven ? -80 : 80, 40), turn: i.isEven ? -.04 : .04, child: Tile(bg: c, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t(a), style: ts(29, w: 800)), const SizedBox(height: 6), Text(t(b))])))),

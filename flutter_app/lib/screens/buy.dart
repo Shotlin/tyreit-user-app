@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import '../data/vehicles.dart';
+import '../ui/contact.dart';
+import '../data/partners.dart';
 import '../core/actions.dart';
 import '../core/feel.dart';
 import '../core/i18n.dart';
@@ -19,8 +22,8 @@ import '../ui/theme.dart';
 
 typedef Look = ({Color bg, String title, String who, String? ride});
 Look look(Service s) => switch (s) {
-      Service.showroom => (bg: C.red, title: 'Fit it at the showroom', who: 'fitter-roll', ride: null),
-      Service.pickup => (bg: C.marigold, title: 'Collect my car', who: 'driver-solo', ride: 'car-34'),
+      Service.showroom => (bg: C.red, title: 'Delivery at the service partner', who: 'fitter-roll', ride: null),
+      Service.pickup => (bg: C.marigold, title: 'Pickup and drop', who: 'driver-solo', ride: 'car-34'),
       Service.delivery => (bg: C.mint, title: 'Send me the tyres', who: 'courier-solo', ride: 'van'),
     };
 
@@ -85,10 +88,11 @@ class Cart extends StatelessWidget {
                     padding: const EdgeInsets.only(top: gap),
                     child: Semantics(container: true, liveRegion: true, child: Reveal(child: Tile(bg: w.id == 'stock' || w.id == 'mix' ? C.cream : C.red, r: 22, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14), child: Row(children: [Ico(w.id == 'stock' ? 'clock' : 'help'), const SizedBox(width: 12), Expanded(child: Text(t(w.text, w.vars), style: ts(16, w: 700)))]))))),
               for (final g in bySeller(s.cart)) ...[
-                Padding(padding: const EdgeInsets.fromLTRB(4, 16, 4, 8), child: Text(t('Sold by {s}', {'s': t(g.seller)}), style: ts(15, w: 700))),
+                Padding(padding: const EdgeInsets.fromLTRB(4, 16, 4, 8), child: Text(t('From the service partner, {a}', {'a': t(partnerById(g.seller).area)}), style: ts(15, w: 700))),
                 for (final l in g.lines) Padding(key: ValueKey(l.sku), padding: const EdgeInsets.only(bottom: gap), child: _Row(l, onDrop: () => drop(l.sku))),
               ],
-              Padding(padding: const EdgeInsets.fromLTRB(4, 14, 4, 0), child: Text(t('Prices include GST. Fitting or delivery is added in the next step, before you pay. The most you can buy is {n} of one tyre.', {'n': Config.maxQty}), style: ts(15, c: C.mute))),
+              if (saved(s.cart) > 0) Padding(padding: const EdgeInsets.fromLTRB(0, 4, 0, 0), child: Tile(bg: C.mint, r: 22, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14), child: Text(t('You save {p} on M.R.P.', {'p': rupee(saved(s.cart))}), style: ts(19, w: 800)))),
+              Padding(padding: const EdgeInsets.fromLTRB(4, 14, 4, 0), child: Text(t('Prices include GST. Fitting or delivery is added in the next step, before you pay. Change or return is free. For a change of size you pay only the price difference.'), style: ts(15, c: C.mute))),
             ]);
       });
 }
@@ -111,7 +115,7 @@ class _Row extends StatelessWidget {
               Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(child: Padding(padding: const EdgeInsets.only(top: 5), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(x.name, style: ts(20, w: 800, h: 1.1)), Text('${x.maker.name}, ${x.size}', style: ts(15, c: C.mute)), if (!x.isNew) Text(t(x.name), style: ts(15, w: 700, c: C.redDeep)), Mrp(x, qty: l.qty, size: 13.5, c: C.mute), if (x.stock != Stock.inStock) Text(stockText(x), style: ts(15, w: 700, c: C.redDeep))]))),
+                  Expanded(child: Padding(padding: const EdgeInsets.only(top: 5), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(x.name, style: ts(20, w: 800, h: 1.1)), Text('${x.maker.name}, ${x.size}', style: ts(15, c: C.mute)), if (!x.isNew) Text(t(x.name), style: ts(15, w: 700, c: C.redDeep)), if (l.car != null && l.car != store.car && lineCar(store, l) != null) Text(t('For your {car}', {'car': vehicleById(lineCar(store, l)!.vehicle).model}), style: ts(15, w: 700, c: C.leaf)), Mrp(x, qty: l.qty, size: 13.5, c: C.mute), if (x.stock != Stock.inStock) Text(stockText(x), style: ts(15, w: 700, c: C.redDeep))]))),
                   IcoBtn('bin', label: t('Remove {x}', {'x': x.name}), s: 44, bg: Colors.transparent, onTap: onDrop),
                 ]),
                 const SizedBox(height: 6),
@@ -175,7 +179,30 @@ class AddressForm extends StatefulWidget {
 class _AddressFormState extends State<AddressForm> {
   late String label = widget.start?.label ?? 'Home';
   late final name = TextEditingController(text: widget.start?.name ?? store.user?.name ?? ''), phone = TextEditingController(text: widget.start?.phone ?? store.user?.phone ?? ''), line = TextEditingController(text: widget.start?.line ?? ''), pin = TextEditingController(text: widget.start?.pin ?? store.pin);
-  bool bad = false;
+  bool bad = false, finding = false;
+  late String? map = widget.start?.map;
+  late String? area = widget.start == null ? null : localityOf(widget.start!.pin)?.name;
+
+  void _area(Locality l) {
+    Feel.tick();
+    setState(() {
+      area = l.name;
+      pin.text = l.pin;
+    });
+  }
+
+  Future<void> _here() async {
+    setState(() => finding = true);
+    final at = await whereAmI(context);
+    if (!mounted) return;
+    setState(() => finding = false);
+    if (at == null) return;
+    map = mapLink(at.lat, at.lng);
+    final l = nearestLocality(at.lat, at.lng);
+    _area(l);
+    if (kmBetween(at.lat, at.lng, l.lat, l.lng) > 8) toast(context, t('You seem to be outside the areas we serve. Check the area and PIN.'));
+  }
+
   @override
   void dispose() {
     for (final c in [name, phone, line, pin]) {
@@ -193,7 +220,11 @@ class _AddressFormState extends State<AddressForm> {
       Field(t('Name'), name, fill: const [AutofillHints.name], max: 40, error: bad ? e[0] : null, onChanged: up),
       Field(t('Mobile number'), phone, digits: true, max: 10, fill: const [AutofillHints.telephoneNumberNational], error: bad ? e[1] : null, onChanged: up),
       Field(t('Address'), line, fill: const [AutofillHints.fullStreetAddress], max: 160, error: bad ? e[2] : null, onChanged: up),
-      Field(t('PIN code'), pin, digits: true, max: 6, fill: const [AutofillHints.postalCode], error: bad ? e[3] : null, onChanged: up),
+      Padding(padding: const EdgeInsets.fromLTRB(4, 14, 4, 8), child: Text(t('Your area'), style: ts(15, w: 700))),
+      SizedBox(height: 46, child: ListView(scrollDirection: Axis.horizontal, children: [for (final l in localities) Padding(padding: const EdgeInsets.only(right: 6), child: Chip2(t(l.name), on: area == l.name, radio: true, onTap: () => _area(l)))])),
+      const SizedBox(height: 10),
+      Btn(finding ? t('Finding you…') : map != null ? t('Location added. Tap to update') : t('Use my current location'), sm: true, full: true, kind: Kind.soft, icon: 'pin', onTap: finding ? null : _here),
+      Field(t('PIN code'), pin, digits: true, max: 6, fill: const [AutofillHints.postalCode], error: bad ? e[3] : null, onChanged: (_) => setState(() => area = null)),
       const SizedBox(height: 18),
       Btn(t('Save address'), full: true, onTap: () {
         if (e.any((x) => x != null)) {
@@ -201,7 +232,7 @@ class _AddressFormState extends State<AddressForm> {
           return setState(() => bad = true);
         }
         Feel.bolt();
-        widget.onSave(Address(id: widget.start?.id ?? uid('ad'), label: label, name: name.text.trim(), phone: phone.text, line: line.text.trim(), pin: pin.text));
+        widget.onSave(Address(id: widget.start?.id ?? uid('ad'), label: label, name: name.text.trim(), phone: phone.text, line: line.text.trim(), pin: pin.text, map: map));
       }),
     ]);
   }
@@ -219,21 +250,21 @@ class SlotPick extends StatelessWidget {
   const SlotPick({super.key, required this.date, required this.slot, required this.service, required this.from, required this.on, this.ring = const Color(0x1F4B0D16)});
   @override
   Widget build(BuildContext context) {
-    final free = freeSlots(date), del = service == Service.delivery;
+    final del = service == Service.delivery, free = timesFor(service, date);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SizedBox(
           height: 86,
           child: ListView.separated(
               scrollDirection: Axis.horizontal, itemCount: from.length, separatorBuilder: (_, _) => const SizedBox(width: gap),
               itemBuilder: (_, i) {
-                final k = dayKey(from[i]), a = k == date, f = freeSlots(k);
-                return Tap(onTap: () { Feel.tick(); on(k, del || f.contains(slot) ? slot : f.first); }, checked: a, radio: true, label: '${dayName(from[i], long: true)} ${dayMonth(from[i])}', child: AnimatedContainer(duration: const Duration(milliseconds: 220), width: 68, decoration: BoxDecoration(color: a ? C.maroon : const Color(0xE6FFFFFF), borderRadius: BorderRadius.circular(20)), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text(dayName(from[i]), style: ts(14, w: 650, c: a ? C.butter : C.maroon)), Text('${from[i].day}', style: ts(26, w: 800, c: a ? C.butter : C.maroon, h: 1.1))])));
+                final k = dayKey(from[i]), a = k == date, f = timesFor(service, k);
+                return Tap(onTap: () { Feel.tick(); if (f.isNotEmpty) on(k, f.contains(slot) ? slot : f.first); }, checked: a, radio: true, label: '${dayName(from[i], long: true)} ${dayMonth(from[i])}', child: AnimatedContainer(duration: const Duration(milliseconds: 220), width: 68, decoration: BoxDecoration(color: a ? C.maroon : const Color(0xE6FFFFFF), borderRadius: BorderRadius.circular(20)), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text(dayName(from[i]), style: ts(14, w: 650, c: a ? C.butter : C.maroon)), Text('${from[i].day}', style: ts(26, w: 800, c: a ? C.butter : C.maroon, h: 1.1))])));
               })),
       const SizedBox(height: 14),
       if (del)
-        for (final w in Config.windows) Padding(padding: const EdgeInsets.only(bottom: gap), child: Tile(bg: slot == w ? C.maroon : C.white, r: 20, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16), checked: slot == w, radio: true, label: w, onTap: () { Feel.tick(); on(date, w); }, child: Row(children: [Expanded(child: Text(w, style: ts(18, w: 700, c: slot == w ? C.butter : null))), if (slot == w) const Mark()])))
+        for (final w in free) Padding(padding: const EdgeInsets.only(bottom: gap), child: Tile(bg: slot == w ? C.maroon : C.white, r: 20, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16), checked: slot == w, radio: true, label: slotText(w), onTap: () { Feel.tick(); on(date, w); }, child: Row(children: [Expanded(child: Text(slotText(w), style: ts(18, w: 700, c: slot == w ? C.butter : null))), if (slot == w) const Mark()])))
       else
-        Center(child: LayoutBuilder(builder: (_, b) { final z = math.min(b.maxWidth, 330.0); return Dial(key: ValueKey(date), size: z, labels: free, value: math.max(0, free.indexOf(slot)), ring: ring, onChange: (i) => on(date, free[i]), center: IgnorePointer(child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11), decoration: BoxDecoration(color: C.maroon, borderRadius: BorderRadius.circular(16)), child: Text(slot, style: ts(27, w: 800, c: C.butter, h: 1))))); })),
+        Center(child: LayoutBuilder(builder: (_, b) { final z = math.min(b.maxWidth, 330.0); return Dial(key: ValueKey(date), size: z, labels: [for (final x in free) x == asap ? t('Soonest') : x], value: math.max(0, free.indexOf(slot)), ring: ring, onChange: (i) => on(date, free[i]), center: IgnorePointer(child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11), decoration: BoxDecoration(color: C.maroon, borderRadius: BorderRadius.circular(16)), child: Text(slot, style: ts(27, w: 800, c: C.butter, h: 1))))); })),
     ]);
   }
 }
@@ -291,8 +322,12 @@ class _CheckoutState extends State<Checkout> {
   void initState() {
     super.initState();
     final d = store.draft;
-    if (store.cart.isNotEmpty && (d == null || !days(store).any((x) => dayKey(x) == d.date))) store.draft = makeDraft(store);
+    if (store.cart.isNotEmpty && (d == null || !days(store).any((x) => dayKey(x) == d.date) || tooSoon(d.date, d.slot))) store.draft = makeDraft(store);
+    // Pickup was chosen earlier and the cart has since gained a truck or loader tyre.
+    if (store.draft?.service == Service.pickup && !_canCollect) store.draft = store.draft!.copy(service: Service.showroom);
   }
+
+  bool get _canCollect => store.cart.every((l) => pickupFor(tyreBySku(l.sku).seg));
 
   void _up(Draft Function(Draft) f) => store.set((s) => s.draft = f(s.draft!));
   Future<void> _finish() async {
@@ -303,6 +338,13 @@ class _CheckoutState extends State<Checkout> {
     }
     if (s.user == null) return Go.to(context, '/login');
     if (soldOut(s)) return Go.back(context);
+    if (tooSoon(s.draft!.date, s.draft!.slot)) {
+      Feel.no();
+      toast(context, t('That time is now too close. Pick a later one.'));
+      final k = dayKey(days(s).first);
+      _up((d) => d.copy(date: k, slot: timesFor(d.service, k).first));
+      return setState(() => step = s.draft!.service == Service.showroom ? 1 : 2);
+    }
     setState(() => busy = true);
     try {
       if (needsCheck(s)) {
@@ -360,21 +402,27 @@ class _CheckoutState extends State<Checkout> {
             side: wide ? Tile(bg: C.marigold, pattern: .07, padding: EdgeInsets.zero, child: Column(children: [TyreRoad(qty, h: 230), Container(color: C.white, padding: const EdgeInsets.all(20), child: BillRows(b))])) : null,
             bar: !review
                 ? null
-                : Spring(from: 1, to: 0, builder: (_, v, k) => Transform.translate(offset: Offset(0, v * 110), child: k), child: Row(children: [Expanded(flex: 2, child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Price(b.total, size: 27), Text(check ? t('nothing to pay yet') : t('all included'), style: ts(14, c: C.mute))])), const SizedBox(width: 10), Expanded(flex: 4, child: Btn(busy ? t('Holding your tyres…') : s.user == null ? t('Log in to go on') : check ? t('Ask the seller') : t('Hold my tyres'), full: true, onTap: busy ? null : _finish))])),
+                : Spring(from: 1, to: 0, builder: (_, v, k) => Transform.translate(offset: Offset(0, v * 110), child: k), child: Row(children: [Expanded(flex: 2, child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Price(b.total, size: 27), Text(check ? t('nothing to pay yet') : t('all included'), style: ts(14, c: C.mute))])), const SizedBox(width: 10), Expanded(flex: 4, child: Btn(busy ? t('Holding your tyres…') : s.user == null ? t('Log in to go on') : check ? t('Ask the service partner') : t('Hold my tyres'), full: true, onTap: busy ? null : _finish))])),
             children: [
               _Step(
                   key: const ValueKey('service'), on: at == 'service', done: done('service'), c: C.blush, title: t('How do you want it?'), sum: t(look(sv).title), open: () => go('service'),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    for (final k in Service.values)
+                    for (final k in Service.values) if (k != Service.pickup || _canCollect)
                       () {
-                        final o = k == sv, l = look(k), p = switch (k) { Service.showroom => s.firstUsed ? t('Fitting {p}', {'p': rupee(fittingFor(s.cart))}) : t('First fitting free'), Service.pickup => t('{p} both ways, plus fitting', {'p': rupee(Config.pickupFee)}), Service.delivery => t('From {p} a tyre, not fitted', {'p': rupee(Config.minPerTyre)}) }, bg = o ? l.bg : C.white;
+                        final o = k == sv, l = look(k), p = switch (k) { Service.showroom => s.firstUsed ? t('Fitting {p}', {'p': rupee(fittingFor(s.cart))}) : t('First fitting free'), Service.pickup => t('{p} pickup and drop, plus fitting', {'p': rupee(Config.pickupFee)}), Service.delivery => t('From {p} a tyre, not fitted', {'p': rupee(Config.minPerTyre)}) }, bg = o ? l.bg : C.white;
                         return Padding(
                             padding: const EdgeInsets.only(bottom: gap),
                             child: Spring(
                                 to: o ? 196 : 86, spring: Springs.soft,
                                 builder: (_, h, _) => Tile(
                                     bg: bg, r: 24, height: h, padding: EdgeInsets.zero, checked: o, radio: true, label: '${t(l.title)}, $p',
-                                    onTap: () { Feel.tick(); _up((d) => d.copy(service: k, slot: k == Service.delivery ? Config.windows.first : freeSlots(d.date).contains(d.slot) ? d.slot : freeSlots(d.date).first)); },
+                                    onTap: () {
+                                      Feel.tick();
+                                      _up((d) {
+                                        final day = timesFor(k, d.date).isEmpty ? dayKey(days(s)[1]) : d.date, f = timesFor(k, day);
+                                        return d.copy(service: k, date: day, slot: f.contains(d.slot) ? d.slot : f.first);
+                                      });
+                                    },
                                     child: Stack(clipBehavior: Clip.hardEdge, children: [
                                       if (o) Positioned(right: k == Service.showroom ? -22 : 4, bottom: 0, child: Crew(k, h: k == Service.showroom ? 172 : 160)),
                                       Positioned(left: 18, top: 15, right: o ? 120 : 18, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t(l.title), style: ts(22, w: 800, c: C.ink(bg), h: 1.05)), const SizedBox(height: 3), ConstrainedBox(constraints: BoxConstraints(maxWidth: o ? 150 : 400), child: Text(p, style: ts(15, w: 600, c: C.ink(bg))))])),
@@ -390,17 +438,20 @@ class _CheckoutState extends State<Checkout> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       for (final a in s.addresses) Padding(padding: const EdgeInsets.only(bottom: gap), child: Tile(bg: d.address == a.id ? C.maroon : C.white, r: 20, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14), checked: d.address == a.id, radio: true, label: '${t(a.label)}, ${a.name}, ${a.line}, ${a.pin}', onTap: () { Feel.tick(); _up((d) => d.copy(address: a.id)); }, child: DefaultTextStyle(style: ts(15, c: d.address == a.id ? C.butter : C.maroon), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${t(a.label)}, ${a.name}', style: ts(18, w: 750, c: d.address == a.id ? C.butter : C.maroon)), Text('${a.line}, ${a.pin}'), if (!okA(a)) Text(sv == Service.pickup ? t('Too far for pickup') : t('Outside our delivery area'), style: ts(15, w: 750, c: d.address == a.id ? C.marigold : C.redDeep))])))),
                       Btn(t('Add an address'), icon: 'plus', kind: Kind.soft, full: true, onTap: _addAddress),
+                      if (sv == Service.pickup) Padding(padding: const EdgeInsets.fromLTRB(4, 10, 4, 0), child: Text(t('Pickup is only within {n} km of a service partner.', {'n': Config.pickupMaxKm}), style: ts(15, w: 650))),
+                      const SizedBox(height: gap),
+                      ShareLocation(partnerFor(tyreBySku(s.cart.first.sku).seg, addr?.pin ?? s.pin), note: sv == Service.pickup ? 'Please collect my vehicle from here.' : 'Please deliver here.'),
                       if (sv == Service.pickup) Tap(onTap: _helper, child: Container(constraints: const BoxConstraints(minHeight: 48), alignment: Alignment.center, child: Text(d.helper != null ? t('{n} will hand over the car', {'n': d.helper!.name}) : t('Someone else will hand over the car'), style: ts(16, w: 700).copyWith(decoration: TextDecoration.underline)))),
                       const SizedBox(height: 8),
                       Btn(t('Next'), full: true, onTap: okA(addr) ? next : null),
                     ])),
               _Step(
-                  key: const ValueKey('slot'), on: at == 'slot', done: done('slot'), c: C.marigold, title: t('When?'), sum: '${dayName(date, long: true)} ${dayMonth(date)}, ${d.slot}', open: () => go('slot'),
+                  key: const ValueKey('slot'), on: at == 'slot', done: done('slot'), c: C.marigold, title: t('When?'), sum: '${dayName(date, long: true)} ${dayMonth(date)}, ${slotText(d.slot)}', open: () => go('slot'),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     if (check) Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 12), child: Text(t('One tyre needs a stock check, so the first day is later.'), style: ts(15, w: 700))),
                     SlotPick(date: d.date, slot: d.slot, service: sv, from: days(s), on: (a, b) => _up((d) => d.copy(date: a, slot: b))),
                     const SizedBox(height: 14),
-                    Btn(t('{d} at {s}', {'d': dayName(date, long: true), 's': d.slot}), full: true, onTap: next),
+                    Btn(d.slot == asap ? t('Today, as soon as possible') : t('{d} at {s}', {'d': dayName(date, long: true), 's': d.slot}), full: true, onTap: next),
                   ])),
               if (sv != Service.delivery)
                 _Step(
@@ -420,7 +471,7 @@ class _CheckoutState extends State<Checkout> {
                     const SizedBox(height: 14),
                     TweenAnimationBuilder(
                         key: ValueKey('$nudge${d.agree}'), tween: Tween(begin: nudge && !d.agree ? 1.0 : 0.0, end: 0.0), duration: const Duration(milliseconds: 380), builder: (_, k, c) => Transform.translate(offset: Offset(math.sin(k * 18) * 9 * k, 0), child: c),
-                        child: Tile(bg: nudge && !d.agree ? C.blush : C.butter, r: 18, padding: const EdgeInsets.all(13), checked: d.agree, label: t('I agree to the terms. Free cancellation until the tyres are ready. Unused tyres can come back within 7 days.'), onTap: () { Feel.tick(); _up((d) => d.copy(agree: !d.agree)); }, child: Row(children: [_Box(d.agree), const SizedBox(width: 12), Expanded(child: Text(t('I agree to the terms. Free cancellation until the tyres are ready. Unused tyres can come back within 7 days.'), style: ts(15)))]))),
+                        child: Tile(bg: nudge && !d.agree ? C.blush : C.butter, r: 18, padding: const EdgeInsets.all(13), checked: d.agree, label: t('I agree to the terms. Free cancellation until the tyres are ready. Free change or return within 7 days; a change of size costs the price difference.'), onTap: () { Feel.tick(); _up((d) => d.copy(agree: !d.agree)); }, child: Row(children: [_Box(d.agree), const SizedBox(width: 12), Expanded(child: Text(t('I agree to the terms. Free cancellation until the tyres are ready. Free change or return within 7 days; a change of size costs the price difference.'), style: ts(15)))]))),
                     if (nudge && !d.agree) Padding(padding: const EdgeInsets.fromLTRB(4, 8, 4, 0), child: Semantics(container: true, liveRegion: true, child: Text(t('Tick this to go on'), style: ts(15, w: 700, c: C.redDeep)))),
                   ])),
             ]);
@@ -502,6 +553,18 @@ class _PayPageState extends State<PayPage> {
   }
 
   Future<void> _pay() async {
+    // Paying later than planned: keep the promise of at least 30 minutes from payment.
+    final draft = store.draft;
+    if (widget.id == null && draft != null && tooSoon(draft.date, draft.slot)) {
+      toast(context, t('That time is now too close. Pick a later one.'));
+      return Go.back(context);
+    }
+    final held = widget.id == null ? null : store.order(widget.id!);
+    if (held != null && tooSoon(held.date, held.slot)) {
+      final k = dayKey(days(store).first), f = timesFor(held.service, k).first;
+      patch(held.id, (o) => o.copy(date: k, slot: f));
+      toast(context, t('Your time had passed. We moved it to {d}.', {'d': '${dayMonth(fromKey(k))}, ${slotText(f)}'}));
+    }
     setState(() => st = 'work');
     Feel.play('roll', .4);
     try {
@@ -678,7 +741,7 @@ class _DoneState extends State<Done> {
                             Text(t(look(o.service).title), style: ts(16, w: 700)),
                             const SizedBox(height: 6),
                             Text('${dayName(d, long: true)}, ${dayMonth(d)}', style: ts(34, w: 800, h: 1.05)),
-                            Text(o.slot, style: ts(22, w: 750)),
+                            Text(slotText(o.slot), style: ts(22, w: 750)),
                             const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Dash(c: C.maroon)),
                             Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t('Order'), style: ts(15, c: C.mute)), Text(o.id, style: ts(18, w: 750))])), Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text(t('Paid'), style: ts(15, c: C.mute)), Text(rupee(o.bill.total), style: ts(18, w: 750))])]),
                           ]),

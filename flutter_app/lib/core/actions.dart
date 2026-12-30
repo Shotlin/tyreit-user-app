@@ -22,8 +22,8 @@ bool needsCheck(Store s) => s.cart.any((l) => tyreBySku(l.sku).stock == Stock.co
 bool soldOut(Store s) => s.cart.any((l) => tyreBySku(l.sku).stock == Stock.out);
 String cartKey(Store s) => s.cart.map((l) => '${l.sku}${l.qty}').join('|');
 
-/// Tomorrow if in stock, three days if the seller must confirm first.
-List<DateTime> days(Store s) => nextDays(7, needsCheck(s) ? 3 : 1);
+/// Today if in stock and there is still time, three days if the service partner must confirm first.
+List<DateTime> days(Store s) => nextDays(7, needsCheck(s) ? 3 : freeSlots(dayKey(clock())).isNotEmpty ? 0 : 1);
 
 /// The same slot is full for everyone: a stable pattern from the date, so it never flickers between visits.
 bool slotFull(String day, int i) {
@@ -31,11 +31,19 @@ bool slotFull(String day, int i) {
   return (d.day * 7 + i * 5) % 9 == 0 || (d.weekday == DateTime.sunday && i > 4);
 }
 
-List<String> freeSlots(String day) => [for (var i = 0; i < Config.slots.length; i++) if (!slotFull(day, i)) Config.slots[i]];
+List<String> freeSlots(String day) => [
+      if (isToday(day) && !tooSoon(day, asap)) asap,
+      for (var i = 0; i < Config.slots.length; i++) if (!slotFull(day, i) && !tooSoon(day, Config.slots[i])) Config.slots[i],
+    ];
+
+/// Delivery windows for one day.
+List<String> freeWindows(String day) => [if (isToday(day) && !tooSoon(day, asap)) asap, for (final w in Config.windows) if (!tooSoon(day, w)) w];
+
+List<String> timesFor(Service s, String day) => s == Service.delivery ? freeWindows(day) : freeSlots(day);
 
 Draft makeDraft(Store s) {
   final k = dayKey(days(s).first);
-  return Draft(service: Service.showroom, date: k, slot: freeSlots(k).first, address: s.addresses.firstOrNull?.id);
+  return Draft(service: Service.showroom, date: k, slot: freeSlots(k).firstOrNull ?? Config.slots.first, address: s.addresses.firstOrNull?.id);
 }
 
 Bill draftBill(Store s) {
@@ -51,6 +59,13 @@ Future<void> reserve() async {
     throw Taken();
   }
   store.set((s) => s.hold = (until: DateTime.now().millisecondsSinceEpoch + Config.holdMinutes * 60000, key: cartKey(s)));
+}
+
+/// The bill again after an order was changed. Tyres keep the price they were bought at.
+Bill orderBill(Order o, List<SubOrder> subs, List<String> ex, String pin) {
+  final lines = [for (final x in subs) ...x.lines];
+  final b = makeBill(lines, o.service, pin, ex, !o.bill.fittingFree), sum = subs.fold(0, (n, x) => n + x.sum);
+  return Bill(tyres: sum, fitting: b.fitting, fittingFree: o.bill.fittingFree, extras: b.extras, fee: b.fee, total: sum + b.fitting + b.extras + b.fee);
 }
 
 Order place(Pay pay, String method) {

@@ -1,6 +1,7 @@
 import '../data/catalog.dart';
 import '../data/config.dart';
 import '../data/partners.dart';
+import 'i18n.dart';
 import '../data/vehicles.dart';
 import 'store.dart';
 
@@ -26,8 +27,11 @@ Partner myPartner(Store s) => partnerFor(carSegment(s.activeCar) ?? Segment.pass
 /// 'fits' only on an exact size match with the vehicle's own spec. Never on rim alone (PDF page 8, safety rule).
 Fit fit(Tyre t, MyCar? c) => c == null ? Fit.unknown : t.seg == carSegment(c) && mySizes(c).contains(t.size) ? Fit.fits : Fit.no;
 
+/// Tag for tyres bought for a vehicle that is not saved.
+const otherVehicle = 'other';
+
 /// The vehicle a cart line was chosen for: its own tag, else the vehicle in use.
-MyCar? lineCar(Store s, Line l) => s.cars.where((c) => c.id == l.car).firstOrNull ?? s.activeCar;
+MyCar? lineCar(Store s, Line l) => l.car == otherVehicle ? null : s.cars.where((c) => c.id == l.car).firstOrNull ?? s.activeCar;
 
 /// Segments that get wheel balancing, alignment and so on.
 bool takesExtra(String id, Segment s) => const {Segment.passengerCar, Segment.scv, Segment.lcv}.contains(s) || (id == 'nitrogen' && s == Segment.twoWheeler);
@@ -68,7 +72,8 @@ List<Warn> cartWarnings(Store s) {
   final w = <Warn>[], groups = <MyCar?, List<Tyre>>{};
   for (final l in s.cart) {
     final t = tyreBySku(l.sku);
-    if (!t.isTube) groups.putIfAbsent(lineCar(s, l), () => []).add(t);
+    // Bought for a vehicle we know nothing about: nothing to compare with.
+    if (!t.isTube && l.car != otherVehicle) groups.putIfAbsent(lineCar(s, l), () => []).add(t);
   }
   var size = false, mix = false;
   MyCar? wrong;
@@ -125,12 +130,40 @@ String inr(int n) {
 String rupee(int n) => '₹${inr(n)}';
 
 List<DateTime> nextDays(int n, [int from = 1]) {
-  final d = DateTime.now();
+  final d = clock();
   return [for (var i = 0; i < n; i++) DateTime(d.year, d.month, d.day + from + i)];
 }
 
 String dayKey(DateTime d) => '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
 DateTime fromKey(String k) => DateTime.parse(k);
+
+/// ---- Times. The same day is allowed, at least 30 minutes after payment (client change 2).
+/// Tests set this to fix the clock.
+DateTime Function() clock = DateTime.now;
+
+/// The backend's word for "as soon as possible".
+const asap = 'asap';
+String slotText(String slot) => slot == asap ? t('As soon as possible') : slot;
+
+/// Start and end hour of '9 AM', '2 PM' or a delivery window such as '12 – 3 PM'.
+({int from, int to}) slotHours(String slot) {
+  final n = [for (final m in RegExp(r'\d+').allMatches(slot)) int.parse(m[0]!)], marks = [for (final m in RegExp('AM|PM').allMatches(slot)) m[0]!];
+  int h24(int h, String mark) => h % 12 + (mark == 'PM' ? 12 : 0);
+  final end = h24(n.last, marks.last);
+  var start = h24(n.first, marks.first);
+  if (start > end) start -= 12;
+  return (from: start, to: n.length > 1 ? end : start + 1);
+}
+
+/// True when [slot] on [day] no longer leaves 30 minutes after paying now.
+bool tooSoon(String day, String slot) {
+  final now = clock(), d = fromKey(day), ready = now.add(const Duration(minutes: Config.sameDayBufferMinutes));
+  if (d.year != now.year || d.month != now.month || d.day != now.day) return d.isBefore(DateTime(now.year, now.month, now.day));
+  final at = slot == asap ? Config.lastHour : slotHours(slot).from;
+  return ready.isAfter(DateTime(now.year, now.month, now.day, at));
+}
+
+bool isToday(String day) => day == dayKey(clock());
 
 /// ---- Shop filter and search
 class Filter {
