@@ -119,7 +119,7 @@ class _OrderP extends CustomPainter {
     drawLane(c, Rect.fromLTRB(0, floor - 8, z.width, z.height), x);
     if (shop) {
       final bw = math.min(z.width * .74, 430.0), r = Rect.fromLTWH(z.width - bw * .86, floor - 8 - bw / shopAspect, bw, bw / shopAspect);
-      drawShop(c, im[1], im[2], r, s * 1.7);
+      drawShop(c, im[1], r, s * 1.7);
       final cw = math.min(z.width * .46, 260.0), ch = cw / v.ar, pos = stage >= 5 ? z.width * .62 : stage >= 3 ? z.width * .3 : z.width * (.02 + stage * .05), go = out(seg(s, .2, 1.8)), cx = pos - (1 - go) * (cw + pos + 20);
       drawShade(c, Offset(cx + cw / 2, floor + 12), cw * .9, .3);
       c.save();

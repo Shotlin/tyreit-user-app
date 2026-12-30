@@ -659,7 +659,7 @@ class _Way extends CustomPainter {
       }
       for (var i = n; i <= n + 1; i++) {
         final l = i * side - x + z.width * (wide ? .8 : .71) - bw * .504, r = Rect.fromLTWH(l, floor - 12 - bw / shopAspect, bw, bw / shopAspect);
-        if (l < z.width && l + bw > 0) drawShop(c, im[2], im[1], r, s * 1.7);
+        if (l < z.width && l + bw > 0) drawShop(c, im[2], r, s * 1.7);
       }
       final left = wide ? z.width * .42 : -h * .06;
       _person(c, 'fitter', im[0], left, floor + 10, h, x, stop, tyre: im[1]);

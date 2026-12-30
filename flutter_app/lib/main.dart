@@ -7,6 +7,8 @@ import 'core/feel.dart';
 import 'core/store.dart';
 import 'router.dart';
 import 'screens/account.dart';
+import 'ui/art.dart';
+import 'ui/logo.dart';
 import 'ui/side.dart';
 import 'ui/theme.dart';
 
@@ -17,6 +19,7 @@ Future<void> main() async {
   // The website's address follows every page, so refresh, back and shared links work.
   GoRouter.optionURLReflectsImperativeAPIs = true;
   await store.load();
+  await Art.load(logoTyre);
   if (kIsWeb && Uri.base.queryParameters['sem'] == '1') SemanticsBinding.instance.ensureSemantics();
   PaintingBinding.instance.imageCache.maximumSizeBytes = 90 << 20;
   runApp(const TyreIt());

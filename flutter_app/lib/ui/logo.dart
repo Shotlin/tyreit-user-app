@@ -1,17 +1,40 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path_drawing/path_drawing.dart';
 import '../core/feel.dart';
+import 'art.dart';
 import 'logo_paths.dart';
 import 'motion.dart';
 import 'theme.dart';
 
 const _box = Rect.fromLTWH(292, 58, 1632, 636);
-const _gapX = 40.0, _r = 134.0, _hub = Offset(1514 + _gapX, 202);
+const _gapX = 40.0, _r = 176.0, _hub = Offset(1514 + _gapX, 160);
+
+/// The dot of the i is our 3D tyre, rendered by design/app-assets/tools/tyres.py: [_frames] pictures that
+/// cover one tread block of turning, so the loop has no seam.
+const logoTyre = 'logo-tyre';
+const _frames = 12, _cols = 6, _cell = 256.0, _pitch = 2 * math.pi / 15;
+
+/// Draws the logo tyre [r] big around [at], turned by [turn] radians.
+void drawLogoTyre(Canvas c, Offset at, double r, double turn) {
+  final im = Art.get(logoTyre);
+  if (im == null) {
+    c.save();
+    c.translate(at.dx, at.dy);
+    c.scale(r / _r);
+    c.rotate(turn);
+    c.drawPath(_dot, Paint()..color = C.rubber);
+    c.restore();
+    return;
+  }
+  final f = ((turn % _pitch) / _pitch * _frames).floor() % _frames;
+  c.drawImageRect(im, Rect.fromLTWH((f % _cols) * _cell, (f ~/ _cols) * _cell, _cell, _cell), Rect.fromCircle(center: at, radius: r), Paint()..filterQuality = FilterQuality.medium);
+}
 final _letters = [for (var i = 0; i < logoPaths.length; i++) (parseSvgPathData(logoPaths[i])..fillType = PathFillType.evenOdd).shift(Offset(i > 3 ? _gapX : 0, 0))];
 
-/// The dot of the i is a real tyre: shallow, dense tread, a bead line and an open centre.
+/// A flat tyre, shown only until the picture has loaded.
 final _dot = () {
   final p = Path()..fillType = PathFillType.evenOdd;
   const n = 26, s = math.pi * 2 / n;
@@ -77,20 +100,17 @@ class LogoPainter extends CustomPainter {
       if (k <= 0) return;
     }
     if (letters) return;
-    dot(c, tyre, Offset(x, y), x / _r + turn);
+    dot(c, ink, tyre, Offset(x, y), x / _r + turn);
   }
 
   /// Draws the tyre of the i in logo units.
-  static void dot(Canvas c, Color tyre, Offset move, double turn) {
-    c.save();
-    c.translate(_hub.dx + move.dx, _hub.dy + move.dy);
-    c.rotate(turn);
-    c.drawPath(_dot, Paint()..color = tyre);
-    c.drawCircle(Offset.zero, 98, Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 7
-      ..color = const Color(0x6BFFFFFF));
-    c.restore();
+  static void dot(Canvas c, Color ink, Color tyre, Offset move, double turn) {
+    final at = _hub + move;
+    // On dark backgrounds a soft glow keeps the black rubber apart from them.
+    if (ink.computeLuminance() > .5) {
+      c.drawCircle(at, _r * 1.3, Paint()..shader = ui.Gradient.radial(at, _r * 1.3, [ink.withValues(alpha: .55), ink.withValues(alpha: 0)], const [.55, 1]));
+    }
+    drawLogoTyre(c, at, _r, turn);
   }
 
   @override
@@ -99,18 +119,18 @@ class LogoPainter extends CustomPainter {
 
 class _Dot extends CustomPainter {
   final ValueListenable<double> k;
-  final Color tyre;
+  final Color ink, tyre;
   final double turn;
-  _Dot(this.k, this.tyre, this.turn) : super(repaint: k);
+  _Dot(this.k, this.ink, this.tyre, this.turn) : super(repaint: k);
   @override
   void paint(Canvas c, Size s) {
     c.scale(s.height / _box.height);
     c.translate(-_box.left, -_box.top);
-    LogoPainter.dot(c, tyre, Offset.zero, k.value * 1.7 + turn);
+    LogoPainter.dot(c, ink, tyre, Offset.zero, k.value * 1.7 + turn);
   }
 
   @override
-  bool shouldRepaint(_Dot o) => o.tyre != tyre || o.turn != turn;
+  bool shouldRepaint(_Dot o) => o.ink != ink || o.tyre != tyre || o.turn != turn;
 }
 
 final logoAspect = _box.width / _box.height;
@@ -123,11 +143,28 @@ void paintLogo(Canvas c, double h, {Color ink = C.maroon, Color tyre = C.red, do
   c.save();
   c.scale(h / _box.height);
   c.translate(-_box.left, -_box.top);
-  LogoPainter.dot(c, tyre, Offset.zero, turn);
+  LogoPainter.dot(c, ink, tyre, Offset.zero, turn);
   c.restore();
 }
 
 double logoWidth(double h) => h * _box.width / _box.height;
+
+/// The logo tyre alone, always turning.
+class TyreMark extends StatelessWidget {
+  final double size;
+  const TyreMark(this.size, {super.key});
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(child: Live(builder: (_, k) => CustomPaint(size: Size.square(size), painter: _Mark(k))));
+}
+
+class _Mark extends CustomPainter {
+  final ValueListenable<double> k;
+  _Mark(this.k) : super(repaint: k);
+  @override
+  void paint(Canvas c, Size s) => drawLogoTyre(c, s.center(Offset.zero), s.width / 2, k.value * 1.7);
+  @override
+  bool shouldRepaint(_Mark o) => false;
+}
 
 /// Tyre It. The tyre on the i never stands still.
 class Logo extends StatelessWidget {
@@ -138,7 +175,7 @@ class Logo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = Size(logoWidth(h), h);
-    final rest = Stack(children: [CustomPaint(size: size, painter: LogoPainter(ink: ink, tyre: tyre, letters: true)), RepaintBoundary(child: Live(builder: (_, k) => CustomPaint(size: size, painter: _Dot(k, tyre, turn))))]);
+    final rest = Stack(children: [CustomPaint(size: size, painter: LogoPainter(ink: ink, tyre: tyre, letters: true)), RepaintBoundary(child: Live(builder: (_, k) => CustomPaint(size: size, painter: _Dot(k, ink, tyre, turn))))]);
     return Semantics(label: 'Tyre It', image: true, child: SizedBox.fromSize(size: size, child: intro && !calm() ? Clock(until: 2.1, builder: (_, s) => s < 2.05 ? CustomPaint(size: size, painter: LogoPainter(ink: ink, tyre: tyre, time: s)) : rest) : rest));
   }
 }

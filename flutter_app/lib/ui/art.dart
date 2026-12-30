@@ -470,22 +470,18 @@ void drawVan(Canvas c, ui.Image im, double w, {double roll = 0, double spin = 0}
 /// Our shop from the photograph, without sky and street. The tyre on the sign turns like everywhere else.
 const shopCut = Rect.fromLTRB(.0333, .1733, .9878, .811);
 const shopAspect = 2.243;
-void drawShop(Canvas c, ui.Image im, ui.Image tyre, Rect r, double spin, {Rect cut = shopCut}) {
+void drawShop(Canvas c, ui.Image im, Rect r, double spin, {Rect cut = shopCut}) {
   final iw = im.width.toDouble(), ih = im.height.toDouble();
   c.drawImageRect(im, Rect.fromLTRB(cut.left * iw, cut.top * ih, cut.right * iw, cut.bottom * ih), r, Paint()..filterQuality = FilterQuality.medium);
   final k = r.width / cut.width, kh = r.height / cut.height, o = Offset(r.left + (.6333 - cut.left) * k, r.top + (.2183 - cut.top) * kh), q = .0246 * k;
-  c.drawCircle(o, q, Paint()..color = const Color(0xFFD42E1C));
-  c.save();
-  c.translate(o.dx, o.dy);
-  c.rotate(spin);
-  drawPic(c, tyre, Rect.fromCircle(center: Offset.zero, radius: q));
-  c.restore();
+  c.drawCircle(o, q * 1.05, Paint()..color = const Color(0xFFD42E1C));
+  drawLogoTyre(c, o, q * 1.3, spin);
 }
 
 class ShopFront extends StatelessWidget {
   const ShopFront({super.key});
   @override
-  Widget build(BuildContext context) => AspectRatio(aspectRatio: 1.5, child: ClipRRect(borderRadius: BorderRadius.circular(28), child: WithArt(const ['showroom', 'tyre-side'], builder: (_, im) => Live(builder: (_, k) => CustomPaint(painter: _ShopP(im, k))))));
+  Widget build(BuildContext context) => AspectRatio(aspectRatio: 1.5, child: ClipRRect(borderRadius: BorderRadius.circular(28), child: WithArt(const ['showroom', logoTyre], builder: (_, im) => Live(builder: (_, k) => CustomPaint(painter: _ShopP(im, k))))));
 }
 
 class _ShopP extends CustomPainter {
@@ -493,7 +489,7 @@ class _ShopP extends CustomPainter {
   final ValueListenable<double> k;
   _ShopP(this.im, this.k) : super(repaint: k);
   @override
-  void paint(Canvas c, Size s) => drawShop(c, im[0], im[1], Offset.zero & s, k.value * 1.7, cut: const Rect.fromLTRB(0, 0, 1, 1));
+  void paint(Canvas c, Size s) => drawShop(c, im[0], Offset.zero & s, k.value * 1.7, cut: const Rect.fromLTRB(0, 0, 1, 1));
   @override
   bool shouldRepaint(_ShopP o) => o.im != im;
 }

@@ -282,7 +282,7 @@ class _Menu extends StatelessWidget {
                               height: 62,
                               child: Stack(children: [
                                 if (rail) ...[
-                                  Positioned(left: 22, top: 7, child: Opacity(opacity: 1 - words, child: Live(builder: (_, k) => AnimatedBuilder(animation: k, child: const Pic('tyre-side', w: 48, h: 48, cache: 150), builder: (_, p) => Transform.rotate(angle: k.value * 1.2, child: Container(decoration: const BoxDecoration(shape: BoxShape.circle, color: C.red), child: p)))))),
+                                  Positioned(left: 22, top: 7, child: Opacity(opacity: 1 - words, child: const TyreMark(48))),
                                   Positioned(left: 24, top: 8, child: IgnorePointer(child: Opacity(opacity: words, child: const Logo(h: 46, ink: C.butter)))),
                                   Positioned.fill(child: Tap(onTap: () => go('/'), label: 'Tyre It', child: const SizedBox())),
                                 ] else ...[
