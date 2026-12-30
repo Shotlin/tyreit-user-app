@@ -1,0 +1,1 @@
+var e={hero:{yaw:-.62,tilt:.1,zoom:1},tread:{yaw:-.12,tilt:.3,zoom:1.12},side:{yaw:-Math.PI/2,tilt:0,zoom:1.02},back:{yaw:.62,tilt:.1,zoom:1}};export{e as t};

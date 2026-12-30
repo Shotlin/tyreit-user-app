@@ -1,0 +1,19 @@
+# Build output and caches
+**/node_modules/
+**/build/
+**/.dart_tool/
+**/.gradle/
+**/.kotlin/
+flutter_app/.flutter-plugins-dependencies
+flutter_app/android/local.properties
+*.log
+**/__pycache__/
+
+# Finished packages (rebuilt from source)
+deliver/
+
+# Never commit signing keys or secrets
+*.jks
+*.keystore
+key.properties
+.env*

@@ -1,0 +1,1 @@
+{"name": "Tyre It", "short_name": "Tyre It", "start_url": "/", "display": "standalone", "background_color": "#E0301E", "theme_color": "#E0301E", "icons": [{"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]}

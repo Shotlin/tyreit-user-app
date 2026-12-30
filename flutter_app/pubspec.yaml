@@ -1,0 +1,47 @@
+name: tyreit
+description: "Tyre It, the tyre marketplace for Jhansi. One codebase for the Android app and the website."
+publish_to: 'none'
+version: 0.2.0+2
+
+environment:
+  sdk: ^3.11.4
+
+dependencies:
+  audioplayers: ^6.7.1
+  flutter:
+    sdk: flutter
+  go_router: ^17.5.0
+  google_mlkit_text_recognition: ^0.16.0
+  # 4.11.0 needs a newer archive than pdf allows and does not compile
+  image: '>=4.8.0 <4.11.0'
+  image_picker: ^1.2.4
+  path_drawing: ^1.0.1
+  pdf: ^3.12.0
+  share_plus: ^13.3.1
+  shared_preferences: ^2.5.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/img/
+    - assets/seq/
+    - assets/sfx/
+  fonts:
+    # The web engine fetches Roboto from Google before the first frame unless a family of that name exists here.
+    - family: Roboto
+      fonts: [{asset: assets/fonts/AnekLatin.ttf}]
+    - family: Anek
+      fonts: [{asset: assets/fonts/AnekLatin.ttf}]
+    - family: AnekExt
+      fonts: [{asset: assets/fonts/AnekExt.ttf}]
+    - family: AnekDeva
+      fonts: [{asset: assets/fonts/AnekDeva.ttf}]
+    - family: Kalam
+      fonts: [{asset: assets/fonts/Kalam.ttf}]
+    - family: KalamDeva
+      fonts: [{asset: assets/fonts/KalamDeva.ttf}]

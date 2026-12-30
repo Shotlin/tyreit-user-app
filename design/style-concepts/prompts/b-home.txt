@@ -1,0 +1,9 @@
+STYLE B, "CHALK PIT". The world is a night pit lane seen from directly above: real near-black tarmac photographed close (#141213), coarse aggregate grain, faint rubber marks. Everything drawn on it is CHALK: dusty white chalk with crumbly broken edges and smudges, and one hot chalk red (#FF2A23). Skid marks and burnt-rubber arcs act as dividers and progress bars. Type: wide heavy industrial stencil-like sans for headlines, clean plain sans for small labels. Colours only: tarmac black, chalk white, hot red.
+LAYOUT, HOME SCREEN: the tyre is the interface.
+Top: wordmark "TYRE IT" in heavy wide white caps with a red chalk skid through it, chalk cart icon at right.
+Headline in big white type: "Read your sidewall."
+Hero, filling the middle 55 percent of the screen and bleeding off the right edge: one enormous PHOTOREAL black tyre, dramatic low side light, deep tread, seen side-on, used as a rotary dial. On its sidewall the size is embossed and picked out in red: "185 / 65 R15". Three hand-drawn chalk callouts with curly arrows point at the parts: "Width 185", "Profile 65", "Rim 15". A red chalk pointer triangle marks the selected position, chalk rotation arrows and tick marks run around the tyre edge like a hand-drawn gauge.
+Below left: a big solid red full-width button with rough chalk-rubbed edges, black text "Show tyres that fit". Under it a plain white text link "Pick my vehicle instead".
+Lower strip: a horizontal row of brand names lettered in chalk separated by chalk ticks: "MRF", "CEAT", "Apollo", "JK Tyre".
+Bottom: tab bar drawn straight on the tarmac as a chalk line with four chalk icons "Home", "Shop", "Orders", "You"; active one is filled red.
+Doodles: a little chalk pit crew of stick-figure mechanics around the tyre, one with a wheel gun, one on a jack, one waving a flag, chalk dust and spark scribbles. Playful characters against the serious dark photography.

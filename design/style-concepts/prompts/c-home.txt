@@ -1,0 +1,9 @@
+STYLE C, "HORN OK". Indian highway truck art turned into a crisp modern app: hand-painted signwriter enamel, visible brush edges, bold flat shapes. Base is clean bright white enamel panels with thick vermilion red (#DE1B1B) frames; accents marigold yellow (#FFC21A) and a small amount of leaf green (#0E8A4F); black outlines. Doodly hand-painted folk motifs: peacocks, lotuses, swallows, eyes, tassels, horns, checker borders, all drawn loosely with a naive brush. Lettering is painted signwriter lettering with drop shade for headlines; clean bold sans for UI labels. Red must stay the dominant colour.
+LAYOUT, HOME SCREEN: the screen is composed like the painted back of an Indian goods truck.
+Top: arched red header panel with painted wordmark "TYRE IT" in yellow-shaded white signwriter letters flanked by two painted swallows, cart icon at right as a little painted trolley.
+Hero: a big circular painted mandala of petals and spokes with a PHOTOREAL black tyre set exactly in its centre as the hub, petals radiating out from the tread like a spinning firework; two peacocks lean in from the sides holding garlands. Headline painted on a banner ribbon under it: "Naya tyre, OK please!"
+Next: a white search field with thick red painted frame, text "Search size or vehicle", red round button with a horn icon.
+Next: two-by-two truck panels, each differently painted, with a checker border between: "Car" with a painted hatchback, "Bike" with a painted motorcycle, "Scooter" with a painted scooter, "Truck" with a painted lorry front.
+Next: a red strip with lemon-and-chilli charm hanging at the left and the text "Free fitting on first order".
+Bottom: white tab bar with tassel fringe along its top edge, four painted icons "Home", "Shop", "Orders", "You"; active one sits in a yellow lotus.
+Rich but ordered: strict panel grid, plenty of plain white inside panels, text always on a plain colour.

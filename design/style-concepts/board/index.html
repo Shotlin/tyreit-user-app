@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tyre It style concepts</title>
+<meta name="claude:search" content="Style board with three animated home screen concepts for Tyre It, a multi-brand tyre shopping app. Three phones play side by side: a red marker-doodle road, a chalk pit lane with a tyre you drag to pick a size, and a painted Indian truck-art screen. Compare the looks and motion, tap or drag inside each phone, and replay any of them.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@1,900&family=Figtree:wght@400;600&family=Londrina+Solid:wght@900&family=Patrick+Hand&display=swap">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#120a0a;color:#fff;font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+section{padding:28px clamp(16px,2.6vw,44px) 44px;display:flex;flex-direction:column;align-items:center}
+.a{background:#120a0a}.b{background:#d9030b}.c{background:#ffc21a;color:#120a0a}
+header{width:100%;max-width:390px}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+h2{font:900 clamp(38px,3.7vw,54px)/1 "Londrina Solid",Impact,sans-serif;margin:0 0 6px}
+p{margin:0;max-width:44ch}header p{min-height:3em}
+.phone{width:100%;max-width:390px;margin:20px 0 14px;border-radius:13.5%/6.4%;padding:9px;background:#000;box-shadow:0 0 0 1.5px #5b5555,0 26px 50px -18px #0009}
+.view{position:relative;aspect-ratio:860/1828;border-radius:12%/5.7%;overflow:hidden;background:#d9030b;isolation:isolate}
+.stage{position:absolute;left:0;top:0;width:860px;height:1828px;transform-origin:0 0;user-select:none;-webkit-user-select:none}
+.stage>*,.g>*,.pan>*{position:absolute}.g{left:0;top:0;width:860px;height:1828px;pointer-events:none}
+.s{background-repeat:no-repeat;background-size:100% 100%;pointer-events:none}
+.s.f3{background-size:300% 100%;animation:boil .45s steps(3) infinite}
+@keyframes boil{to{background-position:150% 0}}
+.off .s,.still .s{animation-play-state:paused}
+.stage button{background:none;border:0;padding:0;cursor:pointer;border-radius:24px;pointer-events:auto;z-index:50;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:4px solid #ffc21a;outline-offset:3px}.c button:focus-visible{outline-color:#0b4fd0}
+.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;width:100%;max-width:390px;margin-bottom:22px;font-weight:600}
+.bar button{font:600 16px Figtree,system-ui,sans-serif;min-height:44px;padding:0 20px;border:2px solid currentColor;border-radius:999px;background:none;color:inherit;cursor:pointer;flex:none}
+.bar button:hover{background:#fff;color:#120a0a;border-color:#fff}
+dl{margin:0;width:100%;max-width:390px;display:grid;gap:14px}dt{font-weight:600;font-size:18px;line-height:1.3}dd{margin:2px 0 0}
+footer{grid-column:1/-1;background:#120a0a;padding:16px clamp(16px,2.6vw,44px);font-size:14px;color:#d8cfcf}
+#dial{left:0;top:384px;width:860px;height:850px;overflow:hidden;-webkit-mask:linear-gradient(#000 88%,#0000 99.5%);mask:linear-gradient(#000 88%,#0000 99.5%);touch-action:pan-y;cursor:grab;pointer-events:auto}
+#spin{position:absolute;left:33px;top:34px;width:1224px;height:1224px}#spin>*{position:absolute;inset:0;width:100%;height:100%}
+#light{position:absolute;left:33px;top:34px;width:1224px;height:1224px;border-radius:50%;background:radial-gradient(circle at 24% 14%,#fff3 0,#fff0 34%),linear-gradient(120deg,#0000 45%,#000a 85%)}
+#spin text{font:italic 900 74px "Exo 2",Impact,sans-serif;fill:#b9b3ad;opacity:.45;transition:fill .25s,opacity .25s}#spin text.on{fill:#ff2a23;opacity:1}
+#call text{font:52px "Patrick Hand",cursive;fill:#f4f2ee}#call path{fill:none;stroke:#f4f2ee;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:1020px){main{display:block}section{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);column-gap:32px;align-items:start;align-content:start}
+.phone{grid-row:1/5;margin:0}header{padding-top:20px}header p{min-height:0;margin-bottom:18px}.bar{flex-direction:column;align-items:flex-start}}
+@media(max-width:620px){section{display:flex}.phone{margin:6px 0 14px}.bar{flex-direction:row;align-items:center}header{padding-top:0}header p{margin-bottom:10px}}
+@media(prefers-reduced-motion:reduce){.s.f3{animation:none}}
+</style></head><body>
+<h1>Tyre It: three animated home screen concepts</h1>
+<main>
+<section class="a" data-k="a"><header><h2>Red Road</h2><p>One hand-drawn road runs through the whole app. Every section is a stop beside it.</p></header>
+<div class="phone"><div class="view"><div class="stage"></div></div></div>
+<div class="bar"><span>Tap a vehicle or the big tyre</span><button id="replay-a">Replay</button></div>
+<dl><div><dt>How it moves</dt><dd>The road draws itself as you scroll. A tyre rolls along it from screen to screen, and order tracking becomes the same road.</dd></div>
+<div><dt>Why pick it</dt><dd>The strongest red, and an idea people will remember after one look.</dd></div>
+<div><dt>Watch out for</dt><dd>Long product lists need white paper slabs, or the red gets tiring.</dd></div></dl></section>
+<section class="b" data-k="b"><header><h2>Chalk Pit</h2><p>The tyre is the size picker. A chalk pit crew works around a real one.</p></header>
+<div class="phone"><div class="view"><div class="stage"></div></div></div>
+<div class="bar"><span>Drag the tyre to change size</span><button id="replay-b">Replay</button></div>
+<dl><div><dt>How it moves</dt><dd>Turn the tyre and the size clicks into place. Chalk notes redraw, the wheel gun sparks, and changing screen is a burnout.</dd></div>
+<div><dt>Why pick it</dt><dd>It teaches customers to read their own sidewall, which cuts wrong-size orders.</dd></div>
+<div><dt>Watch out for</dt><dd>It is the least red of the three, and dark screens are harder to read in sunlight.</dd></div></dl></section>
+<section class="c" data-k="c"><header><h2>Horn OK</h2><p>Highway truck art as an app. The screen is the painted back of a goods truck.</p></header>
+<div class="phone"><div class="view"><div class="stage"></div></div></div>
+<div class="bar"><span>Press the horn or a vehicle</span><button id="replay-c">Replay</button></div>
+<dl><div><dt>How it moves</dt><dd>Petals spin around the tyre, tassels swing, peacocks sway, and panels flip open like truck doors.</dd></div>
+<div><dt>Why pick it</dt><dd>The most Indian and the most joyful. Hindi headlines feel at home here.</dd></div>
+<div><dt>Watch out for</dt><dd>It is the busiest. Ornament must stay in headers so prices and specs stay calm.</dd></div></dl></section>
+<footer>Sizes and vehicles shown are sample content. Brand names are plain lettering, not logos.</footer>
+</main>
+<script src="layers.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="app.js"></script>
+</body></html>

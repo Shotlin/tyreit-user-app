@@ -1,0 +1,38 @@
+High-fidelity UI design presentation of a real, shippable Android/iOS shopping app called "Tyre It", a multi-brand tyre store for car and bike owners in Jhansi, India. Landscape board with exactly three phones side by side, front-on, same size, thin plain dark bezels, equal gaps, equal margins, on a plain quiet background. No captions or text outside the phones. Every phone is one screen of the same app in one consistent design system.
+
+This must look like the work of a senior product designer at a serious commerce company: strict 8pt grid, one typeface family, clear hierarchy, large readable text, real touch targets, generous spacing, correct safe areas. It is an app interface, not a poster. Tyres are real studio product photographs with accurate tread blocks and sidewalls, all the same scale and lighting.
+
+SCREEN 1, HOME, top to bottom:
+- Location row "Jhansi 284001" and a cart icon
+- Search field: "Search tyre size or vehicle"
+- Saved vehicle module: photo of a red Maruti Swift hatchback, "Maruti Swift", "185/65 R15", button "See tyres that fit"
+- Brand row, plain text wordmarks: MRF, CEAT, Apollo, JK Tyre, Bridgestone
+- Offer: "Free fitting on your first order"
+- Section "Fits your Swift" with two product cards: tyre photo, brand, size, price "₹4,599" and "₹4,899"
+- Bottom navigation: Home, Shop, Orders, Account
+
+SCREEN 2, PRODUCT PAGE:
+- Back arrow and wishlist heart
+- Large tyre photograph
+- "CEAT", "Milaze X3", "185/65 R15 88H", "Tubeless, New"
+- Confirmation line: "Fits your Maruti Swift"
+- Price "₹4,599" with "per tyre, incl. taxes"
+- Quantity stepper set to 4
+- Two plain rows: "Seller and warranty", "Compare with other tyres"
+- Sticky bottom bar: "₹18,396" and button "Add to cart"
+
+SCREEN 3, CHOOSE SERVICE:
+- Title "How do you want them fitted?"
+- Three selectable options, first one selected:
+  "Visit showroom" / "Free fitting on first order"
+  "We pick up your car" / "Fitted and returned to you"
+  "Deliver tyres only" / "From ₹50 per tyre"
+- Date row with four day choices: Mon 28, Tue 29, Wed 30, Thu 31, first selected
+- Summary: "4 tyres ₹18,396", "Fitting Free", "Total ₹18,396"
+- Button "Continue to pay"
+
+Spell all text exactly as written, use the ₹ symbol, add no other text. Do not add ratings, reviews, discounts, timers, countdowns, chat bubbles, badges, or brand logos.
+
+Avoid: cartoon characters, mascots, stick figures, folk ornament, chalkboard effects, gradients blobs, glassmorphism, neon glow, floating 3D objects, cards inside cards, everything-in-a-pill styling, tiny text.
+
+VISUAL DIRECTION:

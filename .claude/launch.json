@@ -1,0 +1,42 @@
+{
+ "version": "0.0.1",
+ "configurations": [
+  {
+   "name": "tyre-it-website",
+   "runtimeExecutable": "python",
+   "runtimeArgs": [
+    "-m",
+    "http.server",
+    "5190",
+    "--directory",
+    "flutter_app/build/web"
+   ],
+   "port": 5190
+  },
+  {
+   "name": "tyre-it-app",
+   "runtimeExecutable": "node",
+   "runtimeArgs": [
+    "app/node_modules/vite/bin/vite.js",
+    "app",
+    "--port",
+    "5180",
+    "--strictPort",
+    "--host"
+   ],
+   "port": 5180
+  },
+  {
+   "name": "style-board",
+   "runtimeExecutable": "python",
+   "runtimeArgs": [
+    "-m",
+    "http.server",
+    "4173",
+    "--directory",
+    "design/style-concepts/board"
+   ],
+   "port": 4173
+  }
+ ]
+}
