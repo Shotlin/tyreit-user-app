@@ -664,7 +664,7 @@ class _DialState extends State<Dial> with SingleTickerProviderStateMixin {
                               for (var i = 0; i < n; i++)
                                 () {
                                   final a = c.value + i * step - math.pi / 2, up = (1 + math.cos(c.value + i * step)) / 2, on = i == now;
-                                  return Transform.translate(offset: Offset(math.cos(a), math.sin(a)) * s * .415, child: Tap(onTap: () => _to(i), label: widget.labels[i], selected: on, child: Container(constraints: const BoxConstraints(minWidth: 44, minHeight: 44), padding: const EdgeInsets.symmetric(horizontal: 8), decoration: BoxDecoration(color: on ? C.maroon : null, borderRadius: BorderRadius.circular(14)), child: Text(widget.labels[i], style: ts(widget.font, w: 800, c: on ? C.butter : widget.ink.withValues(alpha: .72 + up * .28))))));
+                                  return Transform.translate(offset: Offset(math.cos(a), math.sin(a)) * s * .415, child: Tap(onTap: () => _to(i), label: widget.labels[i], selected: on, child: Container(constraints: const BoxConstraints(minWidth: 44, minHeight: 44), padding: const EdgeInsets.symmetric(horizontal: 8), decoration: BoxDecoration(color: on ? C.maroon : null, borderRadius: BorderRadius.circular(14)), child: Center(widthFactor: 1, heightFactor: 1, child: Text(widget.labels[i], style: ts(widget.font, w: 800, c: on ? C.butter : widget.ink.withValues(alpha: .72 + up * .28)))))));
                                 }(),
                               widget.center,
                             ]))))));

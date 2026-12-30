@@ -264,7 +264,7 @@ class SlotPick extends StatelessWidget {
       if (del)
         for (final w in free) Padding(padding: const EdgeInsets.only(bottom: gap), child: Tile(bg: slot == w ? C.maroon : C.white, r: 20, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16), checked: slot == w, radio: true, label: slotText(w), onTap: () { Feel.tick(); on(date, w); }, child: Row(children: [Expanded(child: Text(slotText(w), style: ts(18, w: 700, c: slot == w ? C.butter : null))), if (slot == w) const Mark()])))
       else
-        Center(child: LayoutBuilder(builder: (_, b) { final z = math.min(b.maxWidth, 330.0); return Dial(key: ValueKey(date), size: z, labels: [for (final x in free) x == asap ? t('Soonest') : x], value: math.max(0, free.indexOf(slot)), ring: ring, onChange: (i) => on(date, free[i]), center: IgnorePointer(child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11), decoration: BoxDecoration(color: C.maroon, borderRadius: BorderRadius.circular(16)), child: Text(slot, style: ts(27, w: 800, c: C.butter, h: 1))))); })),
+        Center(child: LayoutBuilder(builder: (_, b) { final z = math.min(b.maxWidth, 330.0); return Dial(key: ValueKey(date), size: z, labels: [for (final x in free) x == asap ? t('Soonest') : x], value: math.max(0, free.indexOf(slot)), ring: ring, onChange: (i) => on(date, free[i]), center: IgnorePointer(child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11), decoration: BoxDecoration(color: C.maroon, borderRadius: BorderRadius.circular(16)), child: Text(slot == asap ? t('Soonest') : slot, style: ts(27, w: 800, c: C.butter, h: 1))))); })),
     ]);
   }
 }

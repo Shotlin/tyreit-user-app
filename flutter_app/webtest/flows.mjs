@@ -16,30 +16,42 @@ const type = async (n, v) => { await tap(n); await p.keyboard.type(v, { delay: 2
 const url = async (re, ms = 8000) => { const t = Date.now(); while (!re.test(p.url())) { if (Date.now() - t > ms) { await p.screenshot({ path: `${process.env.OUT ?? '.'}/fail-${which}.png` }); throw Error(`expected ${re}, at ${p.url()}`) } await p.waitForTimeout(120) } await p.waitForTimeout(700) }
 const slide = async () => { await p.waitForTimeout(700); const [, r] = await still(/Slide to pay/); const y = r.y + r.height / 2; await p.mouse.move(r.x + 36, y); await p.mouse.down(); for (let i = 1; i <= 14; i++) { await p.mouse.move(r.x + 36 + (r.width - 50) * i / 14, y); await p.waitForTimeout(16) } await p.mouse.up() }
 const F = {
+  // The client's list: a second vehicle, the retread section, modify order, and the menu after a language change
+  async client() {
+    const next = async () => { await tap(/Add to cart/) }
+    await at('tyre/zapper-9010010', { cars: [car], car: 'c1' }); await down(/Add it here/); await tap(/Add it here/); await tap(/Activa/); await p.waitForTimeout(500)
+    let m = await mem(); assert.equal(m.cars.length, 2); assert.equal(m.car, 'c1'); await next(); m = await mem(); assert.equal(m.cart[0].car, m.cars[1].id)
+    await at('cart'); await wait(/For your Activa/)
+    await at('renewed', { cars: [car], car: 'c1' }); await wait(/A second life, clearly marked/); await wait(/Not new/)
+    await at('tyre/' + SKU, { cars: [car], car: 'c1', user, cart: [{ sku: SKU, qty: 2, price: 0 }], addresses: [addr] }); await at('checkout'); await tap(/^Next$/); await tap(/ at \d|Today, as soon/); await tap(/No extras, go on/); await tap(/I agree/); await tap(/Hold my tyres/); await url(/pay$/); await slide(); await url(/done/)
+    await tap(/Follow my order/); await url(/order/); await down(/^Modify order$/); await tap(/^Modify order$/); await wait(/Change tyre or size/)
+    await p.screenshot({ path: `${process.env.OUT ?? '.'}/modify.png` })
+    await at('account', { cars: [car], car: 'c1' }); await tap(/Open the menu/); await tap(/^Language/); await p.waitForTimeout(900); await wait(/मेन्यू बंद करें|Close the menu|बंद करें/); assert.equal((await mem()).lang, 'hi'); await p.screenshot({ path: `${process.env.OUT ?? '.'}/menu-hi.png` })
+  },
   // Not logged in: product, cart, checkout at the showroom, login on the way, pay, follow
   async showroom() {
     await at('tyre/' + SKU, { cars: [car], car: 'c1' }); await tap(/Add to cart/); await at('cart'); await tap(/Choose how to get it/); await url(/checkout/)
-    await tap(/^Next$/); await tap(/ at \d/); await tap(/No extras, go on/); await tap(/I agree to the terms/); await tap(/Log in to go on/); await url(/login/)
+    await tap(/^Next$/); await tap(/ at \d|Today, as soon/); await tap(/No extras, go on/); await tap(/I agree to the terms/); await tap(/Log in to go on/); await url(/login/)
     await type(/Mobile number/, '9876543210'); await tap(/Send code/); const code = (await (await wait(/Demo code: \d{4}/)).evaluate(e => (e.getAttribute('aria-label') ?? e.textContent).match(/Demo code: (\d{4})/)[1])); await p.waitForTimeout(400); await p.keyboard.type(code, { delay: 60 }); await url(/checkout/)
     assert.equal((await mem()).user.phone, '9876543210'); await tap(/Hold my tyres/); await url(/pay$/); await slide(); await url(/done/)
     const o = (await mem()).orders[0]; assert.equal(o.pay, 'paid'); assert.equal(o.bill.fitting, 0); assert.ok(o.bill.fittingFree); await tap(/Follow my order/); await url(/order/); await wait(/Check-in code/)
   },
   async pickup() {
-    await at('checkout', { cars: [car], car: 'c1', user, cart: [{ sku: SKU, qty: 2, price: 0 }], addresses: [addr] }); await tap(/Collect my car/); await tap(/^Next$/); await wait(/Where is the car/); await tap(/Home, Asha/); await tap(/^Next$/); await tap(/ at \d/); await tap(/Wheel alignment/); await tap(/^Next$/); await tap(/I agree/); await tap(/Hold my tyres/); await url(/pay$/); await slide(); await url(/done/)
-    const o = (await mem()).orders[0]; assert.deepEqual([o.service, o.bill.fee, o.bill.fitting, o.bill.extras], ['pickup', 299, 150, 349])
+    await at('checkout', { cars: [car], car: 'c1', user, cart: [{ sku: SKU, qty: 2, price: 0 }], addresses: [addr] }); await tap(/Pickup and drop/); await tap(/^Next$/); await wait(/Where is the car/); await tap(/Home, Asha/); await tap(/^Next$/); await tap(/ at \d|Today, as soon/); await tap(/Wheel alignment/); await tap(/^Next$/); await tap(/I agree/); await tap(/Hold my tyres/); await url(/pay$/); await slide(); await url(/done/)
+    const o = (await mem()).orders[0]; assert.deepEqual([o.service, o.bill.fee, o.bill.fitting, o.bill.extras], ['pickup', 129, 150, 349])
   },
   async delivery() {
-    await at('checkout', { cars: [car], car: 'c1', user, cart: [{ sku: SKU, qty: 2, price: 0 }], addresses: [{ ...addr, pin: '284128' }] }); await tap(/Send me the tyres/); await tap(/^Next$/); await tap(/Home, Asha/); await tap(/^Next$/); await tap(/ at \d/); await wait(/Check it once/); await tap(/I agree/); await tap(/Hold my tyres/); await url(/pay$/); await slide(); await url(/done/)
-    const o = (await mem()).orders[0]; assert.deepEqual([o.service, o.bill.fee, o.bill.fitting], ['delivery', 200, 0])
+    await at('checkout', { cars: [car], car: 'c1', user, cart: [{ sku: SKU, qty: 2, price: 0 }], addresses: [{ ...addr, pin: '284128' }] }); await tap(/Send me the tyres/); await tap(/^Next$/); await tap(/Home, Asha/); await tap(/^Next$/); await tap(/ at \d|Today, as soon/); await wait(/Check it once/); await tap(/I agree/); await tap(/Hold my tyres/); await url(/pay$/); await slide(); await url(/done/)
+    const o = (await mem()).orders[0]; assert.deepEqual([o.service, o.bill.fee, o.bill.fitting], ['delivery', 100, 0])
   },
-  // The seller is asked first: nothing is charged before the answer
+  // The service partner is asked first: nothing is charged before the answer
   async ask() {
-    await at('checkout', { cars: [{ ...car, variant: 0 }], car: 'c1', user, cart: [{ sku: Q, qty: 4, price: 0 }] }); await tap(/^Next$/); await tap(/ at \d/); await tap(/No extras/); await tap(/I agree/); await tap(/Ask the seller/); await url(/order/); await wait(/You have paid nothing yet/)
+    await at('checkout', { cars: [{ ...car, variant: 0 }], car: 'c1', user, cart: [{ sku: Q, qty: 4, price: 0 }] }); await tap(/^Next$/); await tap(/ at \d|Today, as soon/); await tap(/No extras/); await tap(/I agree/); await tap(/Ask the service partner/); await url(/order/); await wait(/You have paid nothing yet/)
     const o = (await mem()).orders[0]; assert.deepEqual([o.pay, o.ask], ['hold', null])
   },
   async cancel() {
     const o = { id: 'A1', at: Date.now(), subs: [{ seller: 'X', lines: [{ sku: SKU, qty: 2, price: 4199 }], stage: 'reserved', status: 'active' }], service: 'showroom', date: '2027-02-03', slot: '11 AM', address: null, extras: [], bill: { tyres: 8398, fitting: 0, fittingFree: true, extras: 0, fee: 0, total: 8398 }, pay: 'paid', ask: null, helper: null, ref: 'T', method: 'upi', carId: 'c1', otp: '1234', reviewed: 0 }
-    await at('order/A1', { cars: [car], car: 'c1', user, orders: [o] }); await tap(/^Cancel order$/); await wait(/8,398 goes back/); await tap(/Yes, cancel/); await wait(/Refund started/); assert.equal((await mem()).orders[0].subs[0].status, 'refunded')
+    await at('order/A1', { cars: [car], car: 'c1', user, orders: [o] }); await down(/^Cancel order$/); await tap(/^Cancel order$/); await wait(/8,398 goes back/); await tap(/Yes, cancel/); await wait(/Refund started/); assert.equal((await mem()).orders[0].subs[0].status, 'refunded')
   },
   async car() {
     await at('add-car', {}); await tap(/^ZXi/); await tap(/This is my Swift/); await p.waitForTimeout(500); assert.equal((await mem()).cars[0].variant, 0)
@@ -47,7 +59,7 @@ const F = {
   },
   // Demo controls make the next payment go wrong in each way
   async trouble() {
-    const go = async (...chips) => { await at('account', { cars: [car], car: 'c1', user, cart: [{ sku: SKU, qty: 2, price: 0 }] }); await down(/Demo controls/); await tap(/Demo controls/); for (const c of chips) await tap(c); await tap(/^Close$/); await p.evaluate(() => { location.hash = '#/checkout' }); await url(/checkout/); await tap(/^Next$/); await tap(/ at \d/); await tap(/No extras/); await tap(/I agree/); await tap(/Hold my tyres/) }
+    const go = async (...chips) => { await at('account', { cars: [car], car: 'c1', user, cart: [{ sku: SKU, qty: 2, price: 0 }] }); await down(/Demo controls/); await tap(/Demo controls/); for (const c of chips) await tap(c); await tap(/^Close$/); await p.evaluate(() => { location.hash = '#/checkout' }); await url(/checkout/); await tap(/^Next$/); await tap(/ at \d|Today, as soon/); await tap(/No extras/); await tap(/I agree/); await tap(/Hold my tyres/) }
     await go(/^Failed$/); await url(/pay$/); await slide(); await wait(/did not go through/); assert.equal((await mem()).orders.length, 0); assert.equal((await mem()).cart.length, 1)
     await go(/^Pending$/); await url(/pay$/); await slide(); await url(/waiting/); await wait(/Please do not pay again/); assert.equal((await mem()).orders[0].pay, 'pending')
     await go(/Last tyre just sold/); await wait(/You have not paid anything/); assert.equal((await mem()).hold, null)

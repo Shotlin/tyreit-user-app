@@ -5,6 +5,7 @@ import '../core/feel.dart';
 import '../core/i18n.dart';
 import '../core/rules.dart';
 import '../core/store.dart';
+import '../data/catalog.dart' show Segment;
 import '../data/vehicles.dart';
 import '../ui/art.dart';
 import '../ui/icons.dart';
@@ -106,7 +107,7 @@ class _HeroFittingState extends State<HeroFitting> with Beating {
         color: C.marigold,
         child: Stack(clipBehavior: Clip.hardEdge, children: [
           const Pattern(o: .07),
-          Positioned.fill(child: RepaintBoundary(child: WithArt([v.img, 'fitter-back', 'w-fitter', 'tyre-side', 'strip-fort', 'p-chai', 't-auto', 't-scooter', 'fitter-thumb'], builder: (_, im) => CustomPaint(painter: _Stage(t, g, im))))),
+          Positioned.fill(child: RepaintBoundary(child: WithArt([v.img, 'fitter-back', 'w-fitter', v.seg == Segment.twoWheeler ? 'tyre-face-bike' : 'tyre-side', 'strip-fort', 'p-chai', 't-auto', 't-scooter', 'fitter-thumb'], builder: (_, im) => CustomPaint(painter: _Stage(t, g, im))))),
           // A tap on the car: it answers, and the workshop can be heard from then on.
           Positioned(
               left: g.cx, top: g.ground - g.ch - g.lift, width: g.w, height: g.ch + g.lift,
@@ -196,11 +197,11 @@ class _Stage extends CustomPainter {
 
   /// A wheel of any size. Small it is the one on the car, big it is the tyre standing next to the fitter.
   void _wheel(Canvas c, Offset at, double q, double a) {
-    final k = seg(q, g.r, g.big), rr = mix(g.r, g.big * .82, k), s = rr / g.r, h = CarPainter.hub(g.v, 1, Size(g.w, g.ch));
+    final k = seg(q, g.r, g.big), thin = g.v.seg == Segment.twoWheeler, rr = mix(g.r, thin ? g.big * .8 : g.big * .82, k), s = rr / g.r, h = CarPainter.hub(g.v, 1, Size(g.w, g.ch));
     c.save();
     c.translate(at.dx, at.dy);
     c.rotate(a);
-    if (k > 0) c.drawCircle(Offset.zero, q * .6, Paint()..color = C.rubber.withValues(alpha: k));
+    if (k > 0 && !thin) c.drawCircle(Offset.zero, q * .6, Paint()..color = C.rubber.withValues(alpha: k));
     c.save();
     c.scale(s);
     c.clipPath(Path()..addOval(Rect.fromCircle(center: Offset.zero, radius: g.r)));

@@ -42,7 +42,7 @@ class TyreCard extends StatelessWidget {
               label: '${x.maker.name} ${t(x.name)}, ${x.size}, ${rupee(x.price)}, ${x.off > 0 ? '${t('M.R.P.')} ${rupee(x.mrp)}, ' : ''}${x.isNew ? '' : '${t('Not new')}, '}${stockText(x)}${f == Fit.fits ? ', ${t('Fits your {car}', {'car': vehicleById(s.activeCar!.vehicle).model})}' : ''}',
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(x.maker.name, style: ts(15, w: 700, c: fg)),
-                Padding(padding: const EdgeInsets.only(right: 34), child: Text(t(x.name), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(22, w: 800, c: fg, h: 1.1))),
+                Padding(padding: const EdgeInsets.only(right: 34), child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(t(x.name), maxLines: 1, style: ts(22, w: 800, c: fg, h: 1.1)))),
                 Expanded(child: Center(child: Opacity(opacity: out ? .45 : 1, child: Hero(tag: 'none${x.sku}$hashCode', child: TyrePic(x.img, h: h * .46))))),
                 SizedBox(height: 18, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Mrp(x, size: 13.5, c: C.soft(bg)))),
                 Text(rupee(x.price), style: ts(25, w: 800, c: fg)),
