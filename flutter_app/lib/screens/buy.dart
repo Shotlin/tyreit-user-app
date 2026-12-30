@@ -99,19 +99,19 @@ class _Row extends StatelessWidget {
   const _Row(this.l, {required this.onDrop});
   @override
   Widget build(BuildContext context) {
-    final x = tyreBySku(l.sku), max = l.qty >= Config.maxQty;
+    final x = tyreBySku(l.sku), max = l.qty >= maxOf(l.sku);
     return Dismissible(
         key: ValueKey('d${l.sku}'), direction: DismissDirection.endToStart, onDismissed: (_) => onDrop(),
         background: Container(alignment: Alignment.centerRight, padding: const EdgeInsets.only(right: 26), decoration: BoxDecoration(color: C.red, borderRadius: BorderRadius.circular(rad)), child: const Ico('bin', c: C.white)),
         child: Tile(
             padding: const EdgeInsets.all(8),
             child: Row(children: [
-              SizedBox(width: 92, child: Tile(bg: C.card(x.brand), r: 20, padding: EdgeInsets.zero, height: 116, onTap: () => Go.to(context, '/tyre/${x.sku}'), label: t('Open {x}', {'x': x.name}), child: Center(child: Spring(key: ValueKey(l.qty), from: .4, to: 0, spring: Springs.pop, builder: (_, v, k) => Transform.rotate(angle: v, child: k), child: TyrePic(x.brand, h: 92, lift: x.brand == 'mrf'))))),
+              SizedBox(width: 92, child: Tile(bg: C.card(x.brand), r: 20, padding: EdgeInsets.zero, height: 116, onTap: () => Go.to(context, '/tyre/${x.sku}'), label: t('Open {x}', {'x': x.name}), child: Center(child: Spring(key: ValueKey(l.qty), from: .4, to: 0, spring: Springs.pop, builder: (_, v, k) => Transform.rotate(angle: v, child: k), child: TyrePic(x.img, h: 92, lift: x.img == 'tyre-mrf'))))),
               const SizedBox(width: 13),
               Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(child: Padding(padding: const EdgeInsets.only(top: 5), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(x.name, style: ts(20, w: 800, h: 1.1)), Text('${x.maker.name}, ${x.size}', style: ts(15, c: C.mute)), if (x.stock != Stock.inStock) Text(stockText(x), style: ts(15, w: 700, c: C.redDeep))]))),
+                  Expanded(child: Padding(padding: const EdgeInsets.only(top: 5), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(x.name, style: ts(20, w: 800, h: 1.1)), Text('${x.maker.name}, ${x.size}', style: ts(15, c: C.mute)), if (!x.isNew) Text(t(x.name), style: ts(15, w: 700, c: C.redDeep)), Mrp(x, qty: l.qty, size: 13.5, c: C.mute), if (x.stock != Stock.inStock) Text(stockText(x), style: ts(15, w: 700, c: C.redDeep))]))),
                   IcoBtn('bin', label: t('Remove {x}', {'x': x.name}), s: 44, bg: Colors.transparent, onTap: onDrop),
                 ]),
                 const SizedBox(height: 6),
@@ -367,7 +367,7 @@ class _CheckoutState extends State<Checkout> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     for (final k in Service.values)
                       () {
-                        final o = k == sv, l = look(k), p = switch (k) { Service.showroom => s.firstUsed ? t('Fitting {p}', {'p': rupee(Config.fittingPerTyre * qty)}) : t('First fitting free'), Service.pickup => t('{p} both ways, plus fitting', {'p': rupee(Config.pickupFee)}), Service.delivery => t('From {p} a tyre, not fitted', {'p': rupee(Config.minPerTyre)}) }, bg = o ? l.bg : C.white;
+                        final o = k == sv, l = look(k), p = switch (k) { Service.showroom => s.firstUsed ? t('Fitting {p}', {'p': rupee(fittingFor(s.cart))}) : t('First fitting free'), Service.pickup => t('{p} both ways, plus fitting', {'p': rupee(Config.pickupFee)}), Service.delivery => t('From {p} a tyre, not fitted', {'p': rupee(Config.minPerTyre)}) }, bg = o ? l.bg : C.white;
                         return Padding(
                             padding: const EdgeInsets.only(bottom: gap),
                             child: Spring(
@@ -414,7 +414,7 @@ class _CheckoutState extends State<Checkout> {
               _Step(
                   key: const ValueKey('review'), on: review, done: false, c: C.white, title: t('Check it once'), open: () {},
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    for (final l in s.cart) Padding(padding: const EdgeInsets.fromLTRB(4, 4, 4, 4), child: Row(children: [TyrePic(tyreBySku(l.sku).brand, h: 58), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${l.qty} × ${tyreBySku(l.sku).name}', style: ts(18, w: 750)), Text(tyreBySku(l.sku).size, style: ts(15, c: C.mute))])), Text(rupee(tyreBySku(l.sku).price * l.qty), style: ts(17, w: 700))])),
+                    for (final l in s.cart) Padding(padding: const EdgeInsets.fromLTRB(4, 4, 4, 4), child: Row(children: [TyrePic(tyreBySku(l.sku).img, h: 58), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${l.qty} × ${tyreBySku(l.sku).name}', style: ts(18, w: 750)), Text(tyreBySku(l.sku).size, style: ts(15, c: C.mute))])), Text(rupee(tyreBySku(l.sku).price * l.qty), style: ts(17, w: 700))])),
                     const Padding(padding: EdgeInsets.fromLTRB(4, 8, 4, 4), child: Dash()),
                     Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: BillRows(b)),
                     const SizedBox(height: 14),

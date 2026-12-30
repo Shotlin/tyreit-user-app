@@ -238,7 +238,7 @@ class _ServiceVisitState extends State<ServiceVisit> {
               if (extras.any((x) => x.perTyre && pick.contains(x.id))) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Row(children: [Expanded(child: Text(t('How many tyres?'), style: ts(18, w: 750))), for (final n in [1, 2, 4]) Padding(padding: const EdgeInsets.only(left: gap), child: Chip2('$n', on: tyres == n, radio: true, onTap: () { Feel.tick(); setState(() => tyres = n); }))])),
               H2(t('When?'), size: 26, padding: const EdgeInsets.fromLTRB(4, 18, 4, 11)),
               Tile(bg: C.blush, padding: const EdgeInsets.all(12), child: SlotPick(date: date, slot: slot, service: Service.showroom, from: nextDays(7), on: (a, b) => setState(() { date = a; slot = b; }))),
-              Padding(padding: const EdgeInsets.fromLTRB(6, 14, 6, 0), child: Text('${t(Config.showroomLine)}\n${t(Config.showroomOpen)}', style: ts(15, c: C.mute))),
+              Padding(padding: const EdgeInsets.fromLTRB(6, 14, 6, 0), child: Text(partnerLines(myPartner(store)), style: ts(15, c: C.mute))),
             ]);
       });
 }
@@ -262,7 +262,7 @@ class _CareState extends State<Care> {
           Tile(bg: C.mint, height: tiny ? 306 : 250, padding: EdgeInsets.zero, pattern: .06, child: Stack(children: [Positioned(right: wide ? 40 : tiny ? 6 : -6, bottom: 0, width: wide ? 220 : tiny ? 118 : 168, height: wide ? 226 : tiny ? 140 : 200, child: const HelpScene(2)), Positioned(left: 20, top: 20, width: wide ? 340 : tiny ? 244 : 178, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Shout(t('Look after them'), size: wide ? 54 : 40), const SizedBox(height: 8), Text(t('Your warranty in one place, and small habits that make tyres last.'), style: ts(16, w: 600, h: 1.22))]))])),
           H2(t('Warranty cards'), size: 28, padding: const EdgeInsets.fromLTRB(4, 26, 4, 12)),
           if (cards.isEmpty) ...[
-            _WarrantyCard(tyre: tyres.firstWhere((x) => x.brand == 'ceat'), qty: 4, from: DateTime.now(), sample: true, open: false),
+            _WarrantyCard(tyre: carTyres.firstWhere((x) => x.brand == 'mrf'), qty: 4, from: DateTime.now(), sample: true, open: false),
             Padding(padding: const EdgeInsets.fromLTRB(6, 2, 6, 0), child: Text(t('Once your tyres are fitted or delivered, their warranty cards slide in here.'), style: ts(16))),
           ],
           for (final (i, (o, sub, l)) in cards.indexed)
@@ -329,7 +329,7 @@ class _WarrantyCard extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   Row(children: [Logo(h: 24, ink: ink, tyre: bg == C.red ? C.maroon : C.marigold), const Spacer(), if (sample) Container(padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4), decoration: BoxDecoration(color: C.butter, borderRadius: BorderRadius.circular(10)), child: Text(t('Sample'), style: ts(15, w: 750, c: C.maroon)))]),
                   const SizedBox(height: 10),
-                  Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(x.maker.name, style: ts(16, w: 700, c: ink)), Text(x.name, style: ts(29, w: 800, c: ink, h: 1.08)), const SizedBox(height: 5), Text('$qty × ${x.size}'), Text(till, style: ts(16, w: 750, c: ink))])), Spring(to: open ? math.pi * 2 : 0, spring: Springs.slow, builder: (_, v, k) => Transform.rotate(angle: v, child: k), child: TyrePic(x.brand, h: 112, lift: x.brand == 'mrf'))]),
+                  Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(x.maker.name, style: ts(16, w: 700, c: ink)), Text(x.name, style: ts(29, w: 800, c: ink, h: 1.08)), const SizedBox(height: 5), Text('$qty × ${x.size}'), Text(till, style: ts(16, w: 750, c: ink))])), Spring(to: open ? math.pi * 2 : 0, spring: Springs.slow, builder: (_, v, k) => Transform.rotate(angle: v, child: k), child: TyrePic(x.img, h: 112, lift: x.img == 'tyre-mrf'))]),
                   const SizedBox(height: 12),
                   ClipRRect(borderRadius: BorderRadius.circular(5), child: SizedBox(height: 9, child: Stack(fit: StackFit.expand, children: [ColoredBox(color: ink.withValues(alpha: .22)), Align(alignment: Alignment.centerLeft, child: Spring(from: 0, to: left, spring: Springs.slow, delay: const Duration(milliseconds: 350), builder: (_, v, _) => FractionallySizedBox(widthFactor: v.clamp(0, 1), heightFactor: 1, child: ColoredBox(color: ink))))]))),
                   const SizedBox(height: 5),
@@ -410,7 +410,7 @@ class _ReferState extends State<Refer> {
                                 Tap(onTap: _copy, label: '${t('Copy the code')} ${s.refer}', child: FittedBox(child: Text(s.refer, style: ts(54, w: 800, ls: .05, c: C.maroon)))),
                                 Text(t('Tap it to copy'), style: ts(15, w: 600, c: C.mute)),
                                 const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Dash(c: C.maroon)),
-                                Row(mainAxisAlignment: MainAxisAlignment.center, children: [for (final b in ['ceat', 'apollo', 'jk']) Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: TyrePic(b, h: 78))]),
+                                Row(mainAxisAlignment: MainAxisAlignment.center, children: [for (final b in ['ceat', 'apollo', 'jk']) Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: TyrePic('tyre-$b', h: 78))]),
                               ])),
                           // A light runs over the paper now and then
                           Positioned.fill(child: IgnorePointer(child: Live(builder: (_, k) => CustomPaint(painter: _Glint(k))))),

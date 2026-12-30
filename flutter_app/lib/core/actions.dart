@@ -55,11 +55,12 @@ Future<void> reserve() async {
 
 Order place(Pay pay, String method) {
   final s = store, d = s.draft!, b = draftBill(s), ok = pay == Pay.paid;
+  final o0pin = s.addresses.where((a) => a.id == d.address).firstOrNull?.pin ?? s.pin;
   final o = Order(
     id: uid('TI'), at: DateTime.now().millisecondsSinceEpoch, service: d.service, date: d.date, slot: d.slot,
     address: d.service == Service.showroom ? null : s.addresses.where((a) => a.id == d.address).firstOrNull,
     extras: d.service == Service.delivery ? const [] : d.extras, bill: b, pay: pay, ref: pay == Pay.hold ? '' : uid('PAY'), method: method, carId: s.car, otp: code4(), helper: d.helper,
-    subs: [for (final g in bySeller(s.cart)) SubOrder(g.seller, [for (final l in g.lines) Line(l.sku, l.qty, tyreBySku(l.sku).price)], ok ? Stage.reserved : Stage.confirmed)],
+    subs: [for (final g in bySeller(s.cart, o0pin)) SubOrder(g.seller, [for (final l in g.lines) Line(l.sku, l.qty, tyreBySku(l.sku).price, l.car)], ok ? Stage.reserved : Stage.confirmed)],
   );
   s.set((s) {
     s.orders = [o, ...s.orders];

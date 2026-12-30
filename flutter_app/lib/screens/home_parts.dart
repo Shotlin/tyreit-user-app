@@ -400,8 +400,8 @@ class Roads extends StatelessWidget {
   static const art = ['strip-city', 'strip-highway', 'strip-monsoon', 'n-lamp', 'n-chai', 'n-cow', 'n-tree', 'n-stone', 'n-pole', 'n-bush', 'n-walker', 't-auto', 't-scooter', 't-truck', 't-bus', 't-cycle'];
   @override
   Widget build(BuildContext context) => Watch((context, s) {
-        final car = s.activeCar, v = car == null ? vehicles.last : vehicleById(car.vehicle), size = carSize(car) ?? '185/65 R15';
-        final pick = [for (final q in zonesOf) (tyres.where((t) => t.use == q.$1 && t.size == size && t.stock != Stock.out).toList()..sort((a, b) => a.price - b.price)).firstOrNull];
+        final car = s.activeCar, v = car == null ? vehicleById('nexon') : vehicleById(car.vehicle), size = carSegment(car) == Segment.passengerCar ? carSize(car)! : '185/65 R15';
+        final pick = [for (final q in zonesOf) (newIn(size).where((t) => t.use == q.$1 && t.stock != Stock.out).toList()..sort((a, b) => a.price - b.price)).firstOrNull];
         return PinStage(
             extra: 2.8,
             builder: (context, p, z) {
@@ -416,7 +416,7 @@ class Roads extends StatelessWidget {
                     if (t0 != null)
                       Positioned(
                           left: wide ? null : 14, right: wide ? gutter(context) : 14, bottom: wide ? null : 22, top: wide ? z.height * .1 : null, width: wide ? 380 : null,
-                          child: Spring(key: ValueKey('c$on'), from: 1, to: 0, spring: Springs.drop, builder: (_, v, k) => Transform.translate(offset: Offset(0, v * 150), child: k), child: Tile(padding: const EdgeInsets.fromLTRB(12, 10, 14, 10), onTap: () => Go.to(context, '/tyre/${t0.sku}'), label: '${t0.maker.name} ${t0.name}, ${rupee(t0.price)}', child: Row(children: [TyrePic(t0.brand, h: 88), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t0.maker.name, style: ts(15, w: 650, c: C.mute)), Text(t0.name, style: ts(21, w: 800, h: 1.1)), Text(rupee(t0.price), style: ts(18, w: 700))])), Container(width: 46, height: 46, alignment: Alignment.center, decoration: const BoxDecoration(shape: BoxShape.circle, color: C.red), child: const Ico('next', s: 21, c: C.white))])))),
+                          child: Spring(key: ValueKey('c$on'), from: 1, to: 0, spring: Springs.drop, builder: (_, v, k) => Transform.translate(offset: Offset(0, v * 150), child: k), child: Tile(padding: const EdgeInsets.fromLTRB(12, 10, 14, 10), onTap: () => Go.to(context, '/tyre/${t0.sku}'), label: '${t0.maker.name} ${t0.name}, ${rupee(t0.price)}', child: Row(children: [TyrePic(t0.img, h: 88), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t0.maker.name, style: ts(15, w: 650, c: C.mute)), Text(t0.name, style: ts(21, w: 800, h: 1.1)), Text(rupee(t0.price), style: ts(18, w: 700))])), Container(width: 46, height: 46, alignment: Alignment.center, decoration: const BoxDecoration(shape: BoxShape.circle, color: C.red), child: const Ico('next', s: 21, c: C.white))])))),
                   ]));
             });
       });
@@ -874,7 +874,7 @@ class Foot extends StatelessWidget {
                       padding: EdgeInsets.fromLTRB(g, 38, g, 0),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         Flex(direction: wide ? Axis.horizontal : Axis.vertical, crossAxisAlignment: wide ? CrossAxisAlignment.center : CrossAxisAlignment.stretch, children: [
-                          maybe(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t('Come say hello'), style: ts(wide ? 68 : 42, w: 800)), const SizedBox(height: 10), Text('${t(Config.showroomLine)}\n${t(Config.showroomOpen)}', style: ts(18, w: 550)), const SizedBox(height: 18), Wrap(spacing: 8, runSpacing: 8, children: [Btn(t('Get help'), kind: Kind.cream, onTap: () => Go.to(context, '/help')), Btn(t('Book a service'), kind: Kind.marigold, onTap: () => Go.to(context, '/service'))])])),
+                          maybe(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t('Come say hello'), style: ts(wide ? 68 : 42, w: 800)), const SizedBox(height: 10), Text(partnerLines(myPartner(store)), style: ts(18, w: 550)), const SizedBox(height: 18), Wrap(spacing: 8, runSpacing: 8, children: [Btn(t('Get help'), kind: Kind.cream, onTap: () => Go.to(context, '/help')), Btn(t('Book a service'), kind: Kind.marigold, onTap: () => Go.to(context, '/service'))])])),
                           const SizedBox(height: 18, width: 24),
                           maybe(Passing(builder: (_, p, k) => Transform.translate(offset: Offset(0, (1 - out(p * 1.5)) * 80), child: k), child: const ShopFront())),
                         ]),

@@ -119,7 +119,7 @@ class _BrandStage extends StatelessWidget {
       builder: (context, p, z) {
         final x = p * (brands.length - 1), i = x.floor().clamp(0, brands.length - 2), f = x - i, slide = i + ease(seg(f, .3, .9)), wide = z.width >= wideAt, on = slide.round();
         final b = brands[on], bg = C.brand(brands[i].id), nx = C.brand(brands[i + 1].id), s = math.min(z.width * (wide ? .42 : .86), z.height * .56), wipe = ease(seg(f, .3, .85)), hub = Offset(z.width / 2, z.height * (wide ? .5 : .47));
-        final ink = C.ink(C.brand(b.id)), from = tyres.where((t) => t.brand == b.id && t.stock != Stock.out).map((t) => t.price).reduce(math.min);
+        final ink = C.ink(C.brand(b.id)), from = lowestPrice(b.id);
         return Stack(clipBehavior: Clip.hardEdge, children: [
           Positioned.fill(child: ColoredBox(color: bg)),
           if (wipe > 0) Positioned.fill(child: ClipPath(clipper: _Disc(hub, wipe * z.longestSide * .85), child: ColoredBox(color: nx))),
@@ -170,7 +170,7 @@ class _ShelfState extends State<_Shelf> {
 
   @override
   Widget build(BuildContext context) => Watch((context, s) {
-        final car = s.activeCar, size = carSize(car) ?? '185/65 R15', list = tyres.where((x) => x.size == size && x.stock != Stock.out).toList(), wide = isWide(context);
+        final car = s.activeCar, size = carSize(car) ?? '185/65 R15', list = newIn(size).where((x) => x.stock != Stock.out).toList(), wide = isWide(context);
         final title = H2(car != null ? t('Picked for your {car}', {'car': vehicleById(car.vehicle).model}) : t('Most asked size, {s}', {'s': size}), size: wide ? 48 : 34);
         if (wide) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [title, Cols(5, [for (var i = 0; i < list.length; i++) TyreCard(list[i], i: i, h: 330)])]);
         return LayoutBuilder(builder: (_, b) {

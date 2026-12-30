@@ -364,7 +364,7 @@ class Account extends StatelessWidget {
           s.set(f);
         }
 
-        final bought = s.orders.where((o) => o.pay == Pay.paid && stageOf(o) != null), n = bought.fold(0, (n, o) => n + o.subs.where((x) => x.status == SubStatus.active).expand((x) => x.lines).fold(0, (m, l) => m + l.qty)), act = s.orders.where(isActive).length, fits = car == null ? 0 : tyres.where((x) => x.size == carSize(car) && x.stock != Stock.out).length, check = s.checks.where((c) => c.carId == s.car).firstOrNull;
+        final bought = s.orders.where((o) => o.pay == Pay.paid && stageOf(o) != null), n = bought.fold(0, (n, o) => n + o.subs.where((x) => x.status == SubStatus.active).expand((x) => x.lines).fold(0, (m, l) => m + l.qty)), act = s.orders.where(isActive).length, fits = tyresFor(car).length, check = s.checks.where((c) => c.carId == s.car).firstOrNull;
         Widget num(int v, String name) => Expanded(child: Column(children: [Num(v, pre: '', style: ts(31, w: 800, c: C.maroon)), Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(14.5, w: 600, c: C.maroon))]));
         final a = <Widget>[
           // The customer's own card: name on top, their car on the road below
@@ -384,7 +384,7 @@ class Account extends StatelessWidget {
               child: Stack(children: [
                 Positioned(left: 0, right: 0, bottom: 0, height: 30, child: CustomPaint(painter: RoadPainter(0))),
                 Positioned(right: -8, bottom: 10, child: CarIn(v, w: 236, from: 300)),
-                Positioned(left: 20, top: 16, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t('My garage'), style: ts(30, w: 800)), Text(car == null ? t('Add your first car') : '${carName(car)}\n${carSize(car)}', style: ts(16.5, w: 700)), if (car != null) Padding(padding: const EdgeInsets.only(top: 7), child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: C.butter, borderRadius: BorderRadius.circular(10)), child: Text(t('{n} tyres fit', {'n': fits}), style: ts(15, w: 750, c: C.maroon))))])),
+                Positioned(left: 20, top: 16, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t('My garage'), style: ts(30, w: 800)), Text(car == null ? t('Add your first car') : '${carName(car)}\n${carSizeText(car)}', style: ts(16.5, w: 700)), if (car != null) Padding(padding: const EdgeInsets.only(top: 7), child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: C.butter, borderRadius: BorderRadius.circular(10)), child: Text(t('{n} tyres fit', {'n': fits}), style: ts(15, w: 750, c: C.maroon))))])),
               ])),
         ];
         final b = <Widget>[

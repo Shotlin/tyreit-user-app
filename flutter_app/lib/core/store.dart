@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
+import '../data/catalog.dart';
 import '../data/config.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -35,9 +36,12 @@ class Address {
 class Line {
   final String sku;
   final int qty, price;
-  const Line(this.sku, this.qty, [this.price = 0]);
-  Map<String, dynamic> toJson() => {'sku': sku, 'qty': qty, 'price': price};
-  Line.from(Map<String, dynamic> j) : this(j['sku'], j['qty'], j['price'] ?? 0);
+
+  /// The saved vehicle these were chosen for, when the buyer has more than one.
+  final String? car;
+  const Line(this.sku, this.qty, [this.price = 0, this.car]);
+  Map<String, dynamic> toJson() => {'sku': sku, 'qty': qty, 'price': price, 'car': ?car};
+  Line.from(Map<String, dynamic> j) : this(j['sku'], j['qty'], j['price'] ?? 0, j['car']);
 }
 
 class Bill {
@@ -140,6 +144,9 @@ class Bench {
   Bench copy({Pay? pay, bool? race, bool? offline, bool? slow, bool? calm}) => Bench(pay: pay ?? this.pay, race: race ?? this.race, offline: offline ?? this.offline, slow: slow ?? this.slow, calm: calm ?? this.calm);
 }
 
+/// Most of one product that can be bought at once; a truck takes more than a scooter.
+int maxOf(String sku) => Config.maxQty[(tyreOrNull(sku)?.seg ?? Segment.passengerCar).index];
+
 final _rnd = Random();
 const _abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 String uid([String p = '']) => p + List.generate(6, (_) => _abc[_rnd.nextInt(_abc.length)]).join();
@@ -209,16 +216,18 @@ class Store extends ChangeNotifier {
         s._read(jsonDecode(jsonEncode(Store())));
         s.bench = const Bench();
       });
-  void setQty(String sku, int want) => set((s) {
-        final qty = want > Config.maxQty ? Config.maxQty : want;
+  /// Puts [want] of one product in the cart. [car] tags the line with the vehicle it was chosen for.
+  void setQty(String sku, int want, [String? car]) => set((s) {
+        final most = maxOf(sku), qty = want > most ? most : want;
         final i = s.cart.indexWhere((l) => l.sku == sku);
+        final tag = car ?? (i >= 0 ? s.cart[i].car : s.car);
         final c = [...s.cart];
         if (qty <= 0) {
           if (i >= 0) c.removeAt(i);
         } else if (i >= 0) {
-          c[i] = Line(sku, qty);
+          c[i] = Line(sku, qty, 0, tag);
         } else {
-          c.add(Line(sku, qty));
+          c.add(Line(sku, qty, 0, tag));
         }
         s.cart = c;
       });

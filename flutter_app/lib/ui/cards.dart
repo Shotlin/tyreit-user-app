@@ -3,6 +3,7 @@ import '../core/feel.dart';
 import '../core/i18n.dart';
 import '../core/rules.dart';
 import '../data/catalog.dart';
+import '../data/partners.dart';
 import '../data/vehicles.dart';
 import 'art.dart';
 import 'icons.dart';
@@ -15,13 +16,13 @@ String stockText(Tyre x) => switch (x.stock) { Stock.inStock => t('In stock'), S
 
 /// Photo of a tyre; the black MRF is lifted a little on dark grounds.
 class TyrePic extends StatelessWidget {
-  final String brand;
+  final String img;
   final double h;
   final bool lift;
-  const TyrePic(this.brand, {super.key, required this.h, this.lift = false});
+  const TyrePic(this.img, {super.key, required this.h, this.lift = false});
   @override
   Widget build(BuildContext context) {
-    final p = Pic('tyre-$brand', h: h, cache: (h * 2.2).round());
+    final p = Pic(img, h: h, cache: (h * 2.2).round());
     return lift ? ColorFiltered(colorFilter: brighter, child: p) : p;
   }
 }
@@ -38,16 +39,17 @@ class TyreCard extends StatelessWidget {
         final card = Stack(children: [
           Tile(
               bg: bg, height: h, padding: const EdgeInsets.fromLTRB(16, 15, 14, 15), onTap: () => Go.to(context, '/tyre/${x.sku}'),
-              label: '${x.maker.name} ${x.name}, ${x.size}, ${rupee(x.price)}, ${stockText(x)}${f == Fit.fits ? ', ${t('Fits your {car}', {'car': vehicleById(s.activeCar!.vehicle).model})}' : ''}',
+              label: '${x.maker.name} ${t(x.name)}, ${x.size}, ${rupee(x.price)}, ${x.off > 0 ? '${t('M.R.P.')} ${rupee(x.mrp)}, ' : ''}${stockText(x)}${f == Fit.fits ? ', ${t('Fits your {car}', {'car': vehicleById(s.activeCar!.vehicle).model})}' : ''}',
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(x.maker.name, style: ts(15, w: 700, c: fg)),
-                Padding(padding: const EdgeInsets.only(right: 34), child: Text(x.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(22, w: 800, c: fg, h: 1.1))),
-                Expanded(child: Center(child: Opacity(opacity: out ? .45 : 1, child: Hero(tag: 'none${x.sku}$hashCode', child: TyrePic(x.brand, h: h * .46))))),
+                Padding(padding: const EdgeInsets.only(right: 34), child: Text(t(x.name), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(22, w: 800, c: fg, h: 1.1))),
+                Expanded(child: Center(child: Opacity(opacity: out ? .45 : 1, child: Hero(tag: 'none${x.sku}$hashCode', child: TyrePic(x.img, h: h * .46))))),
+                SizedBox(height: 18, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Mrp(x, size: 13.5, c: C.soft(bg)))),
                 Text(rupee(x.price), style: ts(25, w: 800, c: fg)),
                 const SizedBox(height: 5),
                 Row(children: [
                   if (f == Fit.fits && !out) ...[Ico('tick', s: 16, w: 4, c: fg), const SizedBox(width: 5)],
-                  Flexible(child: Text(out ? stockText(x) : f == Fit.fits ? t('Fits your {car}', {'car': vehicleById(s.activeCar!.vehicle).model}) : x.size, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(14, w: 650, c: C.soft(bg)))),
+                  Flexible(child: Text(out ? stockText(x) : !x.isNew ? '${t(x.name)} · ${x.size}' : f == Fit.fits ? t('Fits your {car}', {'car': vehicleById(s.activeCar!.vehicle).model}) : x.isTube ? '${t('Tube')} · ${x.size}' : x.size, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(14, w: 650, c: C.soft(bg)))),
                 ]),
               ])),
           Positioned(
@@ -59,6 +61,25 @@ class TyreCard extends StatelessWidget {
         ]);
         return enter ? Reveal(from: Offset(i.isEven ? -26 : 26, 80), turn: i.isEven ? -.05 : .05, delay: (i % 4) * 55, child: card) : card;
       });
+}
+
+/// How a service partner is shown everywhere: the words "Service partner", the area, the number and hours.
+String partnerLines(Partner p) => '${t('Service partner')} · ${t(p.area)}\n${p.phone}\n${t(p.hours)}';
+
+/// The printed M.R.P. struck through beside the discount. A service partner who sells at M.R.P. shows just that.
+class Mrp extends StatelessWidget {
+  final Tyre x;
+  final int qty;
+  final double size;
+  final Color? c;
+  const Mrp(this.x, {super.key, this.qty = 1, this.size = 14, this.c});
+  @override
+  Widget build(BuildContext context) {
+    final col = c ?? DefaultTextStyle.of(context).style.color ?? C.maroon, st = ts(size, w: 650, c: col, h: 1.2);
+    return Text.rich(TextSpan(style: st, children: x.off == 0
+        ? [TextSpan(text: t('M.R.P.'))]
+        : [TextSpan(text: '${t('M.R.P.')} '), TextSpan(text: rupee(x.mrp * qty), style: st.copyWith(decoration: TextDecoration.lineThrough, decorationColor: col, decorationThickness: 2)), TextSpan(text: '  ${t('{n}% off', {'n': x.off})}', style: st.copyWith(fontVariations: const [FontVariation('wght', 800)]))]), maxLines: 1);
+  }
 }
 
 /// Price with the small honest line under it.

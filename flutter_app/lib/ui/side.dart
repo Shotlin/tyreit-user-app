@@ -323,7 +323,7 @@ class _Menu extends StatelessWidget {
                                         child: Container(
                                             height: 78, padding: const EdgeInsets.fromLTRB(14, 8, 10, 8), decoration: BoxDecoration(color: C.marigold, borderRadius: BorderRadius.circular(22)),
                                             child: Row(children: [
-                                              Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t('Your {car}', {'car': vehicleById(car.vehicle).model}), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(15, w: 650, c: C.maroon)), Text(carSize(car) ?? '', maxLines: 1, style: ts(20, w: 800, c: C.maroon, h: 1.1))])),
+                                              Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t('Your {car}', {'car': vehicleById(car.vehicle).model}), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(15, w: 650, c: C.maroon)), Text(mySizes(car).isEmpty ? '' : carSizeText(car), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(20, w: 800, c: C.maroon, h: 1.1))])),
                                               Transform.translate(offset: Offset((1 - o) * -160, 0), child: Car(vehicleById(car.vehicle), w: 122, roll: (1 - o) * -160)),
                                             ])))))
                           else if (rail && car != null)

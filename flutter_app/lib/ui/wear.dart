@@ -90,7 +90,7 @@ class _Stop extends CustomPainter {
   _Stop(this.mm, this.v, this.im, this.k, this.a, this.b) : super(repaint: k);
   @override
   void paint(Canvas c, Size z) {
-    final s = calm() ? 3.0 : k.value % 4.4, cw = math.min(z.width * .36, 130.0), ch = cw / v.ar, worse = Curves.easeIn.transform((1 - mm / newDepth).clamp(0, 1)), lane = z.height / 2;
+    final s = calm() ? 3.0 : k.value % 4.4, cw = carW(v, math.min(z.width * .36, 130.0)), ch = cw / v.ar, worse = Curves.easeIn.transform((1 - mm / newDepth).clamp(0, 1)), lane = z.height / 2;
     c.save();
     c.clipRRect(RRect.fromRectAndRadius(Offset.zero & z, const Radius.circular(20)));
     c.drawRect(Offset.zero & z, Paint()..color = C.night);

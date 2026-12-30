@@ -50,12 +50,13 @@ class _SearchState extends State<Search> {
     Widget h(String s) => Padding(padding: const EdgeInsets.fromLTRB(4, 22, 4, 10), child: Text(s, style: ts(21, w: 750)));
     return Page2(
         maxWidth: 1000,
-        header: Padding(padding: const EdgeInsets.fromLTRB(pad, 8, pad, 8), child: Row(children: [IcoBtn('x', label: t('Close'), onTap: () => Go.back(context)), const SizedBox(width: 10), Expanded(child: Field(t('Search by size, brand or car'), c, focus: fn, showLabel: false, hint: t('Try 185 65 15'), lead: const Ico('search', c: C.maroon), trail: q.isEmpty ? null : IcoBtn('x', label: t('Clear'), bg: Colors.transparent, onTap: () => _q('')), onChanged: (_) => setState(() {})))])),
+        header: Padding(padding: const EdgeInsets.fromLTRB(pad, 8, pad, 8), child: Row(children: [IcoBtn('x', label: t('Close'), onTap: () => Go.back(context)), const SizedBox(width: 10), Expanded(child: Field(t('Search by size, brand or vehicle'), c, focus: fn, showLabel: false, hint: t('Try 185 65 15'), lead: const Ico('search', c: C.maroon), trail: q.isEmpty ? null : IcoBtn('x', label: t('Clear'), bg: Colors.transparent, onTap: () => _q('')), onChanged: (_) => setState(() {})))])),
         children: [
           if (q.trim().isEmpty) ...[
             Tile(bg: C.mint, height: 116, padding: EdgeInsets.zero, onTap: () => Go.to(context, '/scan'), label: t('Read the sidewall'), child: Stack(children: [Positioned(right: -20, top: -14, child: ClipOval(child: const Pic('sidewall', w: 150, h: 150, fit: BoxFit.cover, align: Alignment.topCenter))), Positioned(left: 20, top: 20, right: 140, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t('Read the sidewall'), style: ts(23, w: 800, h: 1.05)), const SizedBox(height: 5), Text(t('Take a photo of your old tyre'), style: ts(15))]))])),
-            h(t('Sizes')), Wrap(spacing: gap, runSpacing: gap, children: [for (final s in allSizes) Chip2(s, onTap: () => _q(s))]),
-            h(t('Cars')), Wrap(spacing: gap, runSpacing: gap, children: [for (final v in vehicles) Chip2(v.model, onTap: () => _q(v.model))]),
+            h(t('Car sizes')), Wrap(spacing: gap, runSpacing: gap, children: [for (final s in carSizeList.take(8)) Chip2(s, onTap: () => _q(s))]),
+            h(t('Bike, truck and farm sizes')), Wrap(spacing: gap, runSpacing: gap, children: [for (final k in Segment.values) if (k != Segment.passengerCar) for (final s in sizesOf(k).take(2)) Chip2(s, onTap: () => _q(s))]),
+            h(t('Vehicles')), Wrap(spacing: gap, runSpacing: gap, children: [for (final v in vehicles) Chip2(v.model, onTap: () => _q(v.model))]),
             h(t('Brands')), Wrap(spacing: gap, runSpacing: gap, children: [for (final b in brands) Chip2(b.name, onTap: () => _q(b.name))]),
           ],
           if (r.size != null) Tile(bg: r.tyres.isEmpty ? C.blush : C.marigold, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Shout(r.size!, key: ValueKey(r.size), size: 48), const SizedBox(height: 6), Text(r.tyres.isEmpty ? t('We do not stock this size yet.') : t('{n} tyres in this size', {'n': r.tyres.length}), style: ts(17, w: 600))])),
@@ -78,7 +79,7 @@ class _BrandDialState extends State<BrandDial> {
   int i = 0;
   @override
   Widget build(BuildContext context) {
-    final b = brands[i], bg = C.brand(b.id), ink = C.ink(bg), z = MediaQuery.sizeOf(context), wide = isWide(context), d = math.min(math.min(z.width * (wide ? .5 : 1.02), z.height * .56), 560.0), low = tyres.where((t) => t.brand == b.id).map((t) => t.price).reduce(math.min);
+    final b = brands[i], bg = C.brand(b.id), ink = C.ink(bg), z = MediaQuery.sizeOf(context), wide = isWide(context), d = math.min(math.min(z.width * (wide ? .5 : 1.02), z.height * .56), 560.0), low = lowestPrice(b.id);
     return AnimatedContainer(
         duration: const Duration(milliseconds: 420), color: bg,
         child: Material(
@@ -93,7 +94,7 @@ class _BrandDialState extends State<BrandDial> {
                     SizedBox(height: 64, child: Padding(padding: const EdgeInsets.symmetric(horizontal: pad), child: Row(children: [IcoBtn('back', label: t('Go back'), fg: ink, bg: ink.withValues(alpha: .14), onTap: () => Go.back(context)), const Spacer()]))),
                     Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: SizedBox(width: double.infinity, height: wide ? 120 : 92, child: FittedBox(fit: BoxFit.scaleDown, alignment: wide ? Alignment.center : Alignment.centerLeft, child: Shout(b.name, key: ValueKey(b.id), size: wide ? 110 : 84, c: ink)))),
                     AnimatedSwitcher(duration: const Duration(milliseconds: 220), child: Text('${t(b.line)}. ${t('From {p} a tyre', {'p': rupee(low)})}', key: ValueKey(b.id), textAlign: TextAlign.center, style: ts(17, w: 650, c: ink))),
-                    Expanded(child: Center(child: Spring(from: 1, to: 0, builder: (_, v, k) => Transform.translate(offset: Offset(0, v * 300), child: Transform.rotate(angle: v * 2, child: k)), child: Dial(size: d, labels: [for (final b in brands) b.name], value: i, ink: ink, ring: ink.withValues(alpha: .13), onChange: (n) => setState(() => i = n), center: IgnorePointer(child: TyrePic(b.id, key: ValueKey(b.id), h: d * .3, lift: b.id == 'mrf')))))),
+                    Expanded(child: Center(child: Spring(from: 1, to: 0, builder: (_, v, k) => Transform.translate(offset: Offset(0, v * 300), child: Transform.rotate(angle: v * 2, child: k)), child: Dial(size: d, labels: [for (final b in brands) b.name], value: i, ink: ink, ring: ink.withValues(alpha: .13), onChange: (n) => setState(() => i = n), center: IgnorePointer(child: TyrePic('tyre-${b.id}', key: ValueKey(b.id), h: d * .3, lift: b.id == 'mrf')))))),
                     Padding(padding: const EdgeInsets.fromLTRB(14, 0, 14, 16), child: SizedBox(width: 480, child: Btn(t('Shop {b}', {'b': b.name}), full: true, kind: C.dark(bg) ? Kind.cream : Kind.dark, onTap: () { shopFilter.value = Filter(brands: {b.id}); Go.to(context, '/shop'); }))),
                   ])),
                 ]))));
@@ -178,7 +179,7 @@ class SizeView extends StatelessWidget {
   Widget build(BuildContext context) => Spring(from: 100, to: w.toDouble(), spring: Springs.drop, builder: (_, a, _) => Spring(from: 50, to: p.toDouble(), spring: Springs.drop, builder: (_, b, _) => Spring(from: 12, to: r.toDouble(), spring: Springs.drop, builder: (_, c, _) => CustomPaint(size: Size(double.infinity, h), painter: SizeDraw(w: a, p: b, r: c, mm: mm, front: front, ink: ink, turn: turn + (a - w) * .02)))));
 }
 
-List<int> _uniq(int Function(({int w, int p, int r})) f) => allSizes.map((s) => f(parseSize(s)!)).toSet().toList()..sort();
+List<int> _uniq(int Function(({int w, int p, int r})) f) => carSizeList.map((s) => f(parseSize(s)!)).toSet().toList()..sort();
 
 class SizePick extends StatefulWidget {
   final String? start;
@@ -199,9 +200,9 @@ class _SizePickState extends State<SizePick> {
 
   @override
   Widget build(BuildContext context) {
-    final size = '${d.w}/${d.p} R${d.r}', list = tyres.where((x) => x.size == size).toList(), m = sizeMath(size);
-    var near = allSizes.where((s) => parseSize(s)!.w == d.w).toList();
-    if (near.isEmpty) near = allSizes.take(3).toList();
+    final size = '${d.w}/${d.p} R${d.r}', list = newIn(size), m = sizeMath(size);
+    var near = carSizeList.where((s) => parseSize(s)!.w == d.w).toList();
+    if (near.isEmpty) near = carSizeList.take(3).toList();
     final h = MediaQuery.sizeOf(context).height;
     return Page2(
         bg: C.red, pattern: .07, header: Top(t('I know my size')),
@@ -213,6 +214,8 @@ class _SizePickState extends State<SizePick> {
           const SizedBox(height: 12),
           Row(children: [_Reel(t('Width'), 'mm', ws, d.w, (v) => setState(() => d = (w: v, p: d.p, r: d.r))), const SizedBox(width: gap), _Reel(t('Side height'), '%', ps, d.p, (v) => setState(() => d = (w: d.w, p: v, r: d.r))), const SizedBox(width: gap), _Reel(t('Rim'), 'inch', rs, d.r, (v) => setState(() => d = (w: d.w, p: d.p, r: v)))]),
           if (list.isEmpty) Padding(padding: const EdgeInsets.only(top: 14), child: Wrap(spacing: gap, runSpacing: gap, crossAxisAlignment: WrapCrossAlignment.center, children: [Text(t('We stock these near it:'), style: ts(15, w: 700)), for (final s in near) Chip2(s, onTap: () { Feel.bolt(); setState(() => d = parseSize(s)!); })])),
+          Padding(padding: const EdgeInsets.fromLTRB(4, 20, 4, 10), child: Text(t('Not a car?'), style: ts(21, w: 750))),
+          Wrap(spacing: gap, runSpacing: gap, children: [for (final k in Segment.values) if (k != Segment.passengerCar) Chip2(t(segmentNames[k]!), onTap: () { shopFilter.value = Filter(seg: k, mine: false); Go.to(context, '/shop'); })]),
         ]);
   }
 }
@@ -329,7 +332,7 @@ class _ScanState extends State<Scan> {
 
   @override
   Widget build(BuildContext context) {
-    final got = st == 'got', stocked = tyres.any((x) => x.size == size), typed = normaliseSize(c.text), h = MediaQuery.sizeOf(context).height, col = got ? const Color(0xFF7BE0AE) : C.butter;
+    final got = st == 'got', stocked = tyres.any((x) => x.isNew && x.size == size), typed = normaliseSize(c.text), h = MediaQuery.sizeOf(context).height, col = got ? const Color(0xFF7BE0AE) : C.butter;
     return Page2(
         bg: C.rubber, header: Top(t('Read the sidewall')),
         bar: got
@@ -354,7 +357,7 @@ class _ScanState extends State<Scan> {
             const SizedBox(height: 10),
             Btn(t('Try it on a sample picture'), kind: Kind.dark, full: true, sm: true, onTap: st == 'read' ? null : _demo),
           ] else ...[
-            Row(children: [for (final (a, b) in [('${parseSize(size!)?.w ?? ''}', 'Width'), ('${parseSize(size!)?.p ?? ''}', 'Side height'), ('${parseSize(size!)?.r ?? ''}', 'Rim')]) Expanded(child: Container(margin: const EdgeInsets.symmetric(horizontal: 3), padding: const EdgeInsets.symmetric(vertical: 14), decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(22)), child: Column(children: [Text(a, style: ts(30, w: 800)), Text(t(b), style: ts(15))])))]),
+            Row(children: [for (final (a, b) in [(sizeParts(size!).w, 'Width'), if (sizeParts(size!).side.isNotEmpty) (sizeParts(size!).side.substring(1), 'Side height'), (sizeParts(size!).rim, 'Rim')]) Expanded(child: Container(margin: const EdgeInsets.symmetric(horizontal: 3), padding: const EdgeInsets.symmetric(vertical: 14), decoration: BoxDecoration(color: const Color(0x1AFFFFFF), borderRadius: BorderRadius.circular(22)), child: Column(children: [FittedBox(fit: BoxFit.scaleDown, child: Text(a, style: ts(30, w: 800))), Text(t(b), style: ts(15))])))]),
             const SizedBox(height: 10),
             Row(children: [Expanded(child: Btn(t('Scan again'), kind: Kind.dark, sm: true, full: true, onTap: () => setState(() => st = 'aim'))), if (dot != null) ...[const SizedBox(width: gap), Expanded(child: Btn(t('Check its age'), kind: Kind.marigold, sm: true, full: true, onTap: () => Go.to(context, '/check?dot=$dot')))]]),
           ],
@@ -431,8 +434,8 @@ class _ChooseState extends State<Choose> {
                     if (res.isEmpty) Text(t('Nothing matches')) else ...[
                       Shout('${res.first.t.maker.name} ${res.first.t.name}', size: 52),
                       const SizedBox(height: 6),
-                      Text(car == null ? t('In size {s}. Add your car for an exact match.', {'s': size}) : t('Right for your {car}', {'car': vehicleById(car.vehicle).model}), style: ts(17, w: 600)),
-                      SizedBox(height: 330, child: Center(child: TyreSpin(brand: res.first.t.brand, size: 320, label: res.first.t.name))),
+                      Text(car == null ? t('In size {s}. Add your vehicle for an exact match.', {'s': size}) : t('Right for your {car}', {'car': vehicleById(car.vehicle).model}), style: ts(17, w: 600)),
+                      SizedBox(height: 330, child: Center(child: TyreSpin(brand: res.first.t.spin!, size: 320, label: res.first.t.name))),
                       for (var i = 0; i < res.first.why.length; i++) Reveal(from: const Offset(120, 0), delay: 300 + i * 110, child: Padding(padding: const EdgeInsets.only(bottom: gap), child: Tile(bg: C.butter, r: 20, padding: const EdgeInsets.all(14), child: Row(children: [const Mark(), const SizedBox(width: 12), Expanded(child: Text(t(res.first.why[i]), style: ts(18, w: 700)))])))),
                       const SizedBox(height: 6),
                       Btn(t('See it for {p}', {'p': rupee(res.first.t.price)}), full: true, kind: Kind.marigold, onTap: () => Go.to(context, '/tyre/${res.first.t.sku}')),
@@ -467,11 +470,11 @@ class SizeLab extends StatefulWidget {
 }
 
 class _SizeLabState extends State<SizeLab> {
-  late String a = carSize(store.activeCar) ?? '185/65 R15', b = a == '195/55 R16' ? '185/65 R15' : '195/55 R16';
+  late String a = carSegment(store.activeCar) == Segment.passengerCar ? carSize(store.activeCar)! : '185/65 R15', b = a == '195/55 R16' ? '185/65 R15' : '195/55 R16';
   @override
   Widget build(BuildContext context) {
     final x = sizeMath(a), y = sizeMath(b), real = trueSpeed(100, a, b), diff = (y.dia - x.dia) / x.dia * 100, pa = parseSize(a)!, pb = parseSize(b)!, wide = isWide(context);
-    Widget pick(String v, ValueChanged<String> on, Color bg) => SizedBox(height: 46, child: ListView(scrollDirection: Axis.horizontal, children: [for (final s in allSizes) Padding(padding: const EdgeInsets.only(right: 6), child: Chip2(s, on: s == v, radio: true, onBg: bg, onTap: () { Feel.tick(); setState(() => on(s)); }))]));
+    Widget pick(String v, ValueChanged<String> on, Color bg) => SizedBox(height: 46, child: ListView(scrollDirection: Axis.horizontal, children: [for (final s in carSizeList) Padding(padding: const EdgeInsets.only(right: 6), child: Chip2(s, on: s == v, radio: true, onBg: bg, onTap: () { Feel.tick(); setState(() => on(s)); }))]));
     return Page2(maxWidth: 760, bg: C.cream, header: Top(t('Compare two sizes')), children: [
       Shout(t('Same road. Different work.'), size: 38),
       const SizedBox(height: 12),

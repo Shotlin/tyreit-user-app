@@ -5,7 +5,6 @@ import '../core/feel.dart';
 import '../core/i18n.dart';
 import '../core/rules.dart';
 import '../core/store.dart';
-import '../data/catalog.dart';
 import '../data/vehicles.dart';
 import '../ui/art.dart';
 import '../ui/icons.dart';
@@ -88,7 +87,7 @@ class _HeroFittingState extends State<HeroFitting> with Beating {
 
   Widget _scene(BuildContext context, Size z, Vehicle v, MyCar? car, Store s) {
     final g = _Plan(z, v, wide: isWide(context), side: gutter(context)), wide = g.wide;
-    final n = car == null ? 0 : tyres.where((x) => x.size == carSize(car) && x.stock != Stock.out).length;
+    final n = tyresFor(car).length;
     final fs = wide ? math.min(z.width * .062, 92.0) : math.min(z.width * .124, 54.0);
     final actions = Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
       Tap(onTap: () => Go.to(context, '/search'), label: t_('Search by size, brand or car'), child: Container(height: 56, padding: const EdgeInsets.symmetric(horizontal: 16), decoration: BoxDecoration(color: C.white, borderRadius: BorderRadius.circular(20)), child: Row(children: [const Ico('search', c: C.maroon), const SizedBox(width: 10), Expanded(child: Text(t_('Size, brand or car'), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(17, w: 550, c: const Color(0xFF8A5F5A)))), const Ico('scan', c: C.red)]))),
@@ -129,7 +128,7 @@ class _HeroFittingState extends State<HeroFitting> with Beating {
                     return Column(key: ValueKey('$h${car?.id}${s.lang}'), crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Shout(mine ? t_('Your {car} wears', {'car': v.model}) : head[h], size: fs, c: C.maroon, delay: 120),
                       const SizedBox(height: 10),
-                      if (mine) Shout(carSize(car)!, size: fs * 1.12, c: C.redDeep, delay: 320) else ConstrainedBox(constraints: BoxConstraints(maxWidth: wide ? 420 : z.width * .74), child: Text(sub[h], style: ts(wide ? 21 : 17, w: 600, h: 1.25))),
+                      if (mine) Shout(carSizeText(car), size: fs * 1.12, c: C.redDeep, delay: 320) else ConstrainedBox(constraints: BoxConstraints(maxWidth: wide ? 420 : z.width * .74), child: Text(sub[h], style: ts(wide ? 21 : 17, w: 600, h: 1.25))),
                     ]);
                   })),
           if (wide) Positioned(left: g.side, top: z.height * .56, width: math.min(430, z.width * .36), child: actions) else Positioned(left: 14, right: 14, bottom: 14, child: actions),
@@ -172,7 +171,7 @@ class _Plan {
   final bool wide;
   final double side;
   late final double panel = wide ? 0 : 150, road = wide ? 74 : 40, ground = z.height - panel - road * .62;
-  late final double w = wide ? math.min(z.width * .5, 690) : math.min(z.width * .95, 470), ch = w / v.ar, r = v.wheels[1].$3 * w, cx = wide ? z.width - side - w - 10 : (z.width - w) / 2 - 4;
+  late final double w = carW(v, wide ? math.min(z.width * .5, 690) : math.min(z.width * .95, 470)), ch = w / v.ar, r = v.wheels[1].$3 * w, cx = wide ? z.width - side - w - 10 : (z.width - w) / 2 - 4;
   late final double fh = w * .4, fw = fh * 660 / 900, floor = ground + road * .2;
 
   /// The wrench tip in the photograph: 656.7, 317.4 of 660 x 900.

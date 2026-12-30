@@ -6,6 +6,7 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import '../core/feel.dart';
+import '../data/catalog.dart';
 import '../data/vehicles.dart';
 import 'logo.dart';
 import 'motion.dart';
@@ -128,13 +129,19 @@ class CarPainter extends CustomPainter {
   bool shouldRepaint(CarPainter o) => o.turn != turn || o.loose != loose || o.looseTurn != looseTurn || o.im != im || o.bare != bare;
 }
 
+/// Bikes, autos and tractors are tall for their length: draw them narrower so they sit in a space meant for a car.
+double carW(Vehicle v, double w) => w * math.min(1.0, v.ar / 2.0);
+
 /// A car [w] wide. [roll] is the distance driven in pixels, so the wheels never skid.
 class Car extends StatelessWidget {
   final Vehicle v;
   final double w, roll;
   const Car(this.v, {super.key, required this.w, this.roll = 0});
   @override
-  Widget build(BuildContext context) => SizedBox(width: w, height: w / v.ar, child: WithArt([v.img], builder: (_, im) => CustomPaint(painter: CarPainter(im[0], v, turn: roll / (v.wheels[0].$3 * w)))));
+  Widget build(BuildContext context) {
+    final cw = carW(v, w);
+    return SizedBox(width: cw, height: cw / v.ar, child: WithArt([v.img], builder: (_, im) => CustomPaint(painter: CarPainter(im[0], v, turn: roll / (v.wheels[0].$3 * cw)))));
+  }
 }
 
 /// Drives in from the left, brakes, and rocks once on its springs.
@@ -431,7 +438,7 @@ class RoadPainter extends CustomPainter {
 const brighter = ColorFilter.matrix([1.55, 0, 0, 0, 14, 0, 1.55, 0, 0, 14, 0, 0, 1.55, 0, 14, 0, 0, 0, 1, 0]);
 
 /// Our red delivery van, measured like the customer cars.
-const van = Vehicle('van', 'Tyre It', 'van', 'Van', 'van', 0, 0, [], 2.2869, [(.1787, .8125, .0772), (.819, .8125, .0772)]);
+const van = Vehicle('van', 'Tyre It', 'van', 'Van', 'van', Segment.passengerCar, [], 2.2869, [(.1787, .8125, .0772), (.819, .8125, .0772)]);
 
 /// Draws a whole picture into [r].
 void drawPic(Canvas c, ui.Image im, Rect r, {double o = 1, ColorFilter? f}) {
