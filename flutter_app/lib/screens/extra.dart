@@ -350,7 +350,7 @@ class _ClaimRoad extends StatelessWidget {
       child: Stack(children: [
         Positioned(left: 25, top: 26, bottom: 26, width: 8, child: DecoratedBox(decoration: BoxDecoration(color: const Color(0x334B0D16), borderRadius: BorderRadius.circular(4)))),
         Positioned.fill(child: Live(builder: (_, k) => AnimatedBuilder(animation: k, child: const Pic('tyre-side', w: 34, h: 34, cache: 110), builder: (_, c) { final q = calm() ? 0.0 : (k.value % 5.4) / 5.4, y = ease(seg(q, .1, .35)) + ease(seg(q, .5, .75)) - 1; return Align(alignment: Alignment(-1, y * .8), child: Opacity(opacity: 1 - seg(q, .92, 1), child: Transform.translate(offset: const Offset(12, 0), child: Transform.rotate(angle: y * 9, child: c)))); }))),
-        Column(children: [for (final (i, (pic, a, b)) in steps.indexed) SizedBox(height: MediaQuery.sizeOf(context).width < 360 ? 108 : 84, child: Row(children: [const SizedBox(width: 62), Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${i + 1}. ${t(a)}', style: ts(20, w: 800, h: 1.1)), const SizedBox(height: 2), Text(t(b), style: ts(15.5, w: 550, h: 1.18))])), const SizedBox(width: 8), Pic(pic, h: 58)]))]),
+        Column(children: [for (final (i, (pic, a, b)) in steps.indexed) SizedBox(height: MediaQuery.sizeOf(context).width < 360 ? 122 : 84, child: Row(children: [const SizedBox(width: 62), Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${i + 1}. ${t(a)}', style: ts(20, w: 800, h: 1.1)), const SizedBox(height: 2), Text(t(b), style: ts(15.5, w: 550, h: 1.18))])), const SizedBox(width: 8), Pic(pic, h: 58)]))]),
       ]));
 }
 

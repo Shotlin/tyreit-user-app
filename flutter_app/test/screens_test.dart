@@ -24,7 +24,7 @@ Future<void> fonts() async {
   }
 }
 
-Order order(String id, Service v, Stage st, {Pay pay = Pay.paid, bool? ask}) => Order(id: id, at: DateTime.now().millisecondsSinceEpoch, subs: [SubOrder('Bundelkhand Tyres', const [Line(sku, 2, 4299)], st), SubOrder('Authorised JK Tyre partner, Jhansi', const [Line(sku2, 1, 3599)], st)], service: v, date: dayKey(nextDays(3).last), slot: v == Service.delivery ? Config.windows.first : Config.slots[2], address: v == Service.showroom ? null : store.addresses.first, extras: const ['balancing', 'alignment'], bill: const Bill(tyres: 12197, fitting: 225, fittingFree: false, extras: 619, fee: 299, total: 13340), pay: pay, ask: ask, helper: (name: 'Ravi', phone: '9876543211'), ref: 'TXN1', method: 'upi', carId: 'c1', otp: '4821');
+Order order(String id, Service v, Stage st, {Pay pay = Pay.paid, bool? ask}) => Order(id: id, at: DateTime.now().millisecondsSinceEpoch, subs: [SubOrder('sp1', const [Line(sku, 2, 4299)], st), SubOrder('sp3', const [Line(sku2, 1, 3599)], st)], service: v, date: dayKey(nextDays(3).last), slot: v == Service.delivery ? Config.windows.first : Config.slots[2], address: v == Service.showroom ? null : store.addresses.first, extras: const ['balancing', 'alignment'], bill: const Bill(tyres: 12197, fitting: 225, fittingFree: false, extras: 619, fee: 299, total: 13340), pay: pay, ask: ask, helper: (name: 'Ravi', phone: '9876543211'), ref: 'TXN1', method: 'upi', carId: 'c1', otp: '4821');
 
 void fill(String lang) => store.set((s) {
       s.lang = lang;
@@ -47,7 +47,7 @@ void fill(String lang) => store.set((s) {
       s.orders = [order('A1', Service.pickup, Stage.transit), order('A2', Service.delivery, Stage.completed), order('A3', Service.showroom, Stage.confirmed, pay: Pay.hold), order('A4', Service.showroom, Stage.confirmed, pay: Pay.hold, ask: true), order('A5', Service.showroom, Stage.confirmed, pay: Pay.pending), order('A6', Service.showroom, Stage.confirmed, pay: Pay.failed)];
       s.hold = null;
     });
-const routes = ['/', '/shop', '/orders', '/account', '/welcome', '/search', '/brands', '/size', '/add-car', '/garage', '/tyre/$sku', '/tyre/none', '/compare', '/saved', '/scan', '/choose', '/size-lab', '/cart', '/checkout', '/pay', '/pay/A4', '/waiting/A5', '/done/A1', '/order/A1', '/order/A2', '/order/A3', '/order/A4', '/order/A5', '/order/A6', '/order/none', '/track/A1', '/login', '/addresses', '/help', '/privacy', '/check', '/check?dot=2323', '/service', '/care', '/refer', '/nowhere'];
+const routes = ['/', '/shop', '/orders', '/account', '/welcome', '/search', '/brands', '/size', '/add-car', '/garage', '/tyre/$sku', '/tyre/none', '/compare', '/saved', '/scan', '/choose', '/size-lab', '/cart', '/checkout', '/pay', '/pay/A4', '/waiting/A5', '/done/A1', '/order/A1', '/order/A2', '/order/A3', '/order/A4', '/order/A5', '/order/A6', '/order/none', '/track/A1', '/login', '/addresses', '/help', '/privacy', '/check', '/check?dot=2323', '/service', '/care', '/refer', '/nowhere', '/renewed', '/tyre/muscle-100020', '/tyre/tube-mrf-8010018', '/tyre/re-mrf-100020', '/tyre/zapper-9010010', '/add-car?v=splendor', '/add-car?v=truck', '/add-car?v=jcb'];
 
 void main() {
   const only = String.fromEnvironment('ROUTE'), part = String.fromEnvironment('PART');

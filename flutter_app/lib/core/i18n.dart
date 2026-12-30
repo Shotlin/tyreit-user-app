@@ -1,4 +1,5 @@
 import '../data/hi.dart';
+import '../data/hi_client.dart';
 import '../data/hi_more.dart';
 import 'store.dart';
 
@@ -7,7 +8,7 @@ final missing = <String>{};
 String t(String s, [Map<String, Object>? vars]) {
   var out = s;
   if (store.lang == 'hi') {
-    final h = hiMore[s] ?? hiBase[s];
+    final h = hiClient[s] ?? hiMore[s] ?? hiBase[s];
     if (h != null) {
       out = h;
     } else {

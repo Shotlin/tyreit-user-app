@@ -41,6 +41,7 @@ class _Stop {
 const _main = [
   _Stop('/', 'Home', 'i-home'),
   _Stop('/shop', 'Shop', 'i-shop', ['/tyre', '/brands', '/size', '/search', '/saved', '/compare']),
+  _Stop('/renewed', 'Retread & refurbished', 'i-tools'),
   _Stop('/orders', 'Orders', 'i-orders', ['/order', '/track', '/done', '/waiting']),
   _Stop('/garage', 'My garage', 'i-garage', ['/add-car']),
   _Stop('/check', 'Check my tyres', 'i-check'),

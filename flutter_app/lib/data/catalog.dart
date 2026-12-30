@@ -235,7 +235,7 @@ const _refurbished = [
 Tyre _used(Condition c, (Segment, String, String, double, double, int) r) {
   final (seg, size, brand, share, tread, age) = r;
   final z = _sizes[seg]!.firstWhere((x) => x.size == size), price = charm(z.price * share), re = c == Condition.retread;
-  return Tyre(sku: '${re ? 're' : 'rf'}-$brand-${sizeKey(size)}', brand: brand, name: re ? 'Retread' : 'Refurbished', pattern: re ? 'New tread on a checked casing' : 'Repaired and checked', use: seg == Segment.passengerCar ? 'City' : 'Highway', size: size, load: z.load, speed: z.speed, price: price, mrp: charm(price * 1.15), stock: Stock.inStock, months: re ? 6 : 3, kg: z.kg, seg: seg, condition: c, tubeless: z.tubeless, tread: tread, age: age);
+  return Tyre(sku: '${re ? 're' : 'rf'}-$brand-${sizeKey(size)}', brand: brand, name: re ? 'Retread' : 'Refurbished', pattern: re ? 'New tread on a checked casing' : 'Repaired and checked', use: seg == Segment.passengerCar ? 'City' : 'Highway', size: size, load: z.load, speed: z.speed, price: price, mrp: price, stock: Stock.inStock, months: re ? 6 : 3, kg: z.kg, seg: seg, condition: c, tubeless: z.tubeless, tread: tread, age: age);
 }
 
 /// Everything on sale. A condition the owner has switched off never appears.

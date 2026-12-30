@@ -734,6 +734,11 @@ class Helpers extends StatelessWidget {
       (C.blush, t('Tell a friend'), t('A code to share when they need tyres'), '/refer', 3),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      // Kept apart from new tyres, and said plainly (client change 9).
+      Padding(padding: const EdgeInsets.only(top: 34), child: Tile(bg: C.maroon, pattern: .07, height: 124, padding: EdgeInsets.zero, onTap: () => Go.to(context, '/renewed'), label: t('Retread & refurbished'), child: Stack(clipBehavior: Clip.hardEdge, children: [
+        Positioned(right: -18, bottom: -30, child: Clock(builder: (_, k) => Transform.rotate(angle: calm() ? 0 : k * .6, child: const Pic('tyre-hcv', w: 150, h: 150, cache: 400)))),
+        Positioned(left: 20, top: 20, right: 130, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t('Retread & refurbished'), style: ts(23, w: 800, h: 1.05)), const SizedBox(height: 6), Text(t('Lower price, clearly marked as not new'), style: ts(15, w: 600, h: 1.15))])),
+      ]))),
       H2(t('After you buy, too'), size: wide ? 48 : 34),
       Cols(wide ? 4 : 2, [
         for (var i = 0; i < 4; i++)

@@ -25,14 +25,14 @@ import 'buy.dart';
 import 'scenes.dart';
 
 const label = {
-  Service.showroom: ['Order placed', 'Tyres set aside', 'On the way to the showroom', 'Ready for you', 'Fitted', 'All done'],
+  Service.showroom: ['Order placed', 'Tyres set aside', 'On the way to the service partner', 'Ready for you', 'Fitted', 'All done'],
   Service.pickup: ['Order placed', 'Tyres set aside', 'Driver has your car', 'Being fitted', 'Car is back with you', 'All done'],
   Service.delivery: ['Order placed', 'Tyres set aside', 'Out for delivery', 'Near you', 'Delivered', 'All done'],
 };
 String status(Order o) => switch (o.pay) {
       Pay.pending => t('Waiting for your bank'),
       Pay.failed => t('Payment failed'),
-      Pay.hold => o.ask == null ? t('Seller is checking stock') : o.ask! ? t('In stock. Pay to confirm') : t('Seller could not find it'),
+      Pay.hold => o.ask == null ? t('Checking stock') : o.ask! ? t('In stock. Pay to confirm') : t('Could not get the tyres'),
       Pay.paid => stageOf(o) == null ? t('Cancelled') : t(label[o.service]![stageOf(o)!.index]),
     };
 int qtyOf(Order o) => o.subs.expand((x) => x.lines).fold(0, (n, l) => n + l.qty);

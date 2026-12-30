@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'core/store.dart';
+import 'screens/renewed.dart';
 import 'screens/account.dart';
 import 'screens/buy.dart';
 import 'screens/extra.dart';
@@ -31,6 +32,7 @@ GoRouter makeRouter([String? at]) => GoRouter(
         _p('/tyre/:sku', (s) => Product(s.pathParameters['sku']!)),
         _p('/compare', (s) => const Compare()),
         _p('/saved', (s) => const Saved()),
+        _p('/renewed', (s) => const Renewed()),
         _p('/scan', (s) => const Scan()),
         _p('/choose', (s) => const Choose()),
         _p('/size-lab', (s) => const SizeLab()),

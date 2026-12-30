@@ -623,7 +623,7 @@ class _CompareState extends State<Compare> {
           Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Center(child: Say(t('drag to turn them together'), size: 21, rot: -2, delay: 900))),
           if (l.map((x) => x.size).toSet().length > 1) Padding(padding: const EdgeInsets.only(bottom: gap), child: Tile(bg: C.red, padding: const EdgeInsets.all(16), child: Text(t('Different sizes. They do not fit the same vehicle.'), style: ts(17, w: 750)))),
           row(t('Price for one'), (x) => rupee(x.price), (x) => x.price == low),
-          row(t('M.R.P.'), (x) => x.off == 0 ? rupee(x.mrp) : '${rupee(x.mrp)} · ${t('{n}% off', {'n': x.off})}'),
+          row(t('M.R.P.'), (x) => !x.isNew ? '—' : x.off == 0 ? rupee(x.mrp) : '${rupee(x.mrp)} · ${t('{n}% off', {'n': x.off})}'),
           row(t('Size'), (x) => x.size),
           if (car != null) row(t('Your {car}', {'car': vehicleById(car.vehicle).model}), (x) => fit(x, car) == Fit.fits ? t('Fits') : t('Does not fit'), (x) => fit(x, car) == Fit.fits),
           row(t('Made for'), (x) => t(x.use)),

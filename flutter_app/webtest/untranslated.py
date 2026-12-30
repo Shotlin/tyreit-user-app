@@ -4,11 +4,11 @@ root=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','lib')
 un=lambda s:s.replace("\\'","'").replace('\\n','\n').replace("\\$","$")
 S=r"'((?:[^'\\]|\\.)*)'"
 keys=set()
-for f in ['hi','hi_more']:
+for f in ['hi','hi_more','hi_client']:
     for m in re.finditer(r"^\s*"+S+r"\s*:",open(f'{root}/data/{f}.dart',encoding='utf-8').read(),re.M): keys.add(un(m[1]))
 use=set()
 for f in glob.glob(root+'/**/*.dart',recursive=True):
-    if os.path.basename(f) in('hi.dart','hi_more.dart'): continue
+    if os.path.basename(f) in('hi.dart','hi_more.dart','hi_client.dart'): continue
     s=open(f,encoding='utf-8').read()
     for m in re.finditer(r"(?<![A-Za-z_])t\("+S,s): use.add(un(m[1]))
     for m in re.finditer(r"\? "+S+r" : "+S+r"\)",s): pass

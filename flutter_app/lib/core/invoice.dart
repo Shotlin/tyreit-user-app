@@ -7,14 +7,16 @@ import '../data/config.dart';
 import 'rules.dart';
 import 'store.dart';
 
-/// [i] >= 0: that seller's tyre invoice. -1: Tyre It's own service invoice. Two sellers, two legal documents (FIN-03).
+/// [i] >= 0: that service partner's tyre invoice. -1: Tyre It's own service invoice. Two sellers, two legal documents (FIN-03).
 List<(String, int)> invoiceRows(Order o, int i) {
-  final q = o.subs.expand((x) => x.lines).fold(0, (n, l) => n + l.qty);
+  final all = [for (final x in o.subs) ...x.lines];
   if (i >= 0) return [for (final l in o.subs[i].lines) ('${l.qty} x ${tyreBySku(l.sku).name}, ${tyreBySku(l.sku).size}', l.qty * l.price)];
+  // Tubes are not fitted or balanced, so the count is of tyres only; the same rule as the bill.
+  final fitted = all.fold(0, (n, l) => tyreBySku(l.sku).isTube ? n : n + l.qty);
   return [
-    if (o.bill.fitting > 0) ('Fitting, $q tyres', o.bill.fitting),
-    for (final x in extras.where((x) => o.extras.contains(x.id))) (x.name, x.price * (x.perTyre ? q : 1)),
-    if (o.bill.fee > 0) (o.service == Service.pickup ? 'Car pickup and return' : 'Delivery', o.bill.fee),
+    if (o.bill.fitting > 0) ('Fitting, $fitted tyres', o.bill.fitting),
+    for (final x in extras.where((x) => o.extras.contains(x.id) && extraQty(all, x.id) > 0)) (x.name, x.price * (x.perTyre ? extraQty(all, x.id) : 1)),
+    if (o.bill.fee > 0) (o.service == Service.pickup ? 'Pickup and drop' : 'Delivery', o.bill.fee),
   ];
 }
 

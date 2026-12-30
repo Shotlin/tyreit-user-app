@@ -10,7 +10,10 @@ import 'package:tyreit/core/store.dart';
 import 'package:tyreit/data/catalog.dart';
 import 'package:tyreit/data/config.dart';
 import 'package:tyreit/data/hi.dart';
+import 'package:tyreit/data/hi_client.dart';
 import 'package:tyreit/data/hi_more.dart';
+import 'package:tyreit/data/partners.dart';
+import 'package:tyreit/data/vehicles.dart';
 
 const swift = MyCar(id: 'c', vehicle: 'swift', variant: 0, year: 2022), four = [Line('milaze-1856515', 4)];
 void start([List<Line> cart = four]) {
@@ -29,6 +32,8 @@ void main() {
     TestWidgetsFlutterBinding.ensureInitialized();
     SharedPreferences.setMockInitialValues({});
     Feel.mute = true;
+    // A morning with the whole day still ahead.
+    clock = () => DateTime(2027, 3, 10, 9);
   });
   for (final q in ['185/65R15', '185 65 15', '1856515', '185-65-r15', '185/65 R15 88H']) {
     test('size typed as $q', () => expect(normaliseSize(q), '185/65 R15'));
@@ -36,28 +41,34 @@ void main() {
   test('a short number is not a size', () => expect(normaliseSize('18565'), null));
   test('fit needs the exact size, never the rim alone', () {
     for (final x in tyres) {
-      expect(fit(x, swift), x.size == '185/65 R15' ? Fit.fits : Fit.no, reason: x.sku);
+      expect(fit(x, swift), x.size == '185/65 R15' && x.seg == Segment.passengerCar ? Fit.fits : Fit.no, reason: x.sku);
     }
     expect(fit(tyres.first, null), Fit.unknown);
   });
   test('prices end in 99, skus are unique', () {
     for (final x in tyres) {
-      expect(x.price > 1000 && x.price % 100 == 99, true, reason: x.sku);
+      expect(x.price > 200 && x.price % 100 == 99 && x.mrp % 100 == 99 && x.mrp >= x.price, true, reason: x.sku);
     }
     expect(tyres.map((x) => x.sku).toSet().length, tyres.length);
   });
-  test('first showroom fitting is free, extras are not', () {
+  test('first service partner fitting is free, extras are not', () {
     final b = makeBill(four, Service.showroom, '284001', ['alignment', 'balancing'], false);
     expect((b.fitting, b.fittingFree, b.extras, b.total), (0, true, 709, b.tyres + 709));
   });
   test('the second fitting is charged', () => expect(makeBill(four, Service.showroom, '284001', [], true).fitting, 300));
   test('pickup is never free and adds its fee', () {
     final b = makeBill(four, Service.pickup, '284001', [], false);
-    expect((b.fitting, b.fee), (300, 299));
+    expect((b.fitting, b.fee), (300, 129));
   });
-  for (final (pin, r) in [('284001', 50), ('284002', 70), ('284003', 70), ('284128', 100)]) {
-    test('delivery slab $pin', () => expect(deliveryFee(4, pin), r * 4));
+  for (final (pin, r) in [('284001', 50), ('284127', 70), ('284201', 100), ('284401', null)]) {
+    test('delivery slab $pin', () => expect(deliveryFee(4, pin), r == null ? null : r * 4));
   }
+  test('pickup only within 15 km of a service partner', () {
+    for (final l in localities) {
+      expect(canPickup(l.pin), zones[l.pin]!.km <= 15, reason: l.name);
+    }
+    expect((canPickup('284001'), canPickup('284201'), canPickup('284401')), (true, false, false));
+  });
   test('delivery is at least 50 a tyre', () => expect(zones.keys.every((p) => deliveryRate(p) == null || deliveryRate(p)! >= 50), true));
   test('unknown PIN: no delivery, no pickup', () => expect((deliveryFee(1, '110001'), canPickup('110001')), (null, false)));
   test('delivery never bills fitting or extras', () {
@@ -75,7 +86,10 @@ void main() {
     expect(w(['milaze-1856515', 'amazer-1856515']), contains('mix'));
     expect(w(['sturdo-1856515']), contains('stock'));
   });
-  test('one sub-order per seller', () => expect(bySeller(const [Line('milaze-1856515', 2), Line('ecotred-1856515', 2)]).length, 2));
+  test('one part of the order for each service partner', () {
+    expect(bySeller(const [Line('milaze-1856515', 2), Line('ecotred-1856515', 2)]).length, 1);
+    expect(bySeller(const [Line('milaze-1856515', 2), Line('muscle-100020', 2)]).length, 2);
+  });
   test('paid: tyres reserved, cart emptied, offer used once', () {
     start();
     final o = place(Pay.paid, 'upi');
@@ -94,8 +108,8 @@ void main() {
     settle(o.id, false);
     expect((store.order(o.id)!.pay, isActive(store.order(o.id)!), store.firstUsed), (Pay.failed, false, false));
   });
-  test('cancelling one seller refunds only its tyres, the last one the rest', () {
-    start(const [Line('milaze-1856515', 2), Line('ecotred-1856515', 2)]);
+  test('cancelling one partner refunds only its tyres, the last one the rest', () {
+    start(const [Line('milaze-1856515', 2), Line('muscle-100020', 2)]);
     store.set((s) => s.draft = s.draft!.copy(extras: ['alignment']));
     final o = place(Pay.paid, 'upi'), a = refundOf(o, 0);
     expect(a, o.subs[0].sum);
@@ -134,10 +148,12 @@ void main() {
     await reserve();
     expect(store.hold!.key, cartKey(store));
   });
-  test('never more than five of one tyre', () {
+  test('quantity stops at what the vehicle takes', () {
     start();
-    store.setQty('milaze-1856515', 9);
-    expect(store.cart.first.qty, lessThanOrEqualTo(Config.maxQty));
+    store.setQty('milaze-1856515', 99);
+    expect(store.cart.first.qty, 5);
+    store.setQty('muscle-100020', 99);
+    expect(store.cart.last.qty, 11);
   });
   test('search: size, car, brand, model; junk finds nothing', () {
     expect((searchAll('1856515').tyres.length, searchAll('swift').cars.length, searchAll('mrf').brands.length), (5, 1, 1));
@@ -186,8 +202,8 @@ void main() {
     store.restore(a);
     expect(jsonEncode(store), a);
   });
-  test('invoices: each seller and Tyre It add up to what was paid', () async {
-    start(const [Line('milaze-1856515', 2), Line('ecotred-1856515', 2)]);
+  test('invoices: each partner and Tyre It add up to what was paid', () async {
+    start(const [Line('milaze-1856515', 2), Line('muscle-100020', 2)]);
     store.set((s) => s.draft = s.draft!.copy(extras: ['alignment', 'balancing']));
     final o = place(Pay.paid, 'upi');
     var sum = 0;
@@ -199,9 +215,80 @@ void main() {
     expect(sum, o.bill.total);
   });
   test('Hindi keeps every placeholder', () {
-    for (final e in {...hiBase, ...hiMore}.entries) {
+    for (final e in {...hiBase, ...hiMore, ...hiClient}.entries) {
       List<String?> k(String s) => [for (final m in RegExp(r'\{\w+\}').allMatches(s)) m[0]]..sort();
       expect(k(e.value), k(e.key), reason: e.key);
+    }
+  });
+
+  // ---- The client's change list, December 2026
+  test('MRF is shown first', () {
+    expect(brands.first.id, 'mrf');
+    expect(runFilter(const Filter(), swift).first.brand, 'mrf');
+    expect(searchAll('1856515').tyres.first.brand, 'mrf');
+    expect(choose((road: 'City', care: 'price', kmDay: 30), '185/65 R15'), isNotEmpty);
+  });
+  test('every class of vehicle has tyres, and each vehicle finds its own', () {
+    for (final seg in Segment.values) {
+      expect(tyres.where((t) => t.seg == seg && !t.isTube), isNotEmpty, reason: seg.name);
+    }
+    expect(tyres.where((t) => t.isTube), isNotEmpty);
+    for (final v in vehicles) {
+      for (var i = 0; i < v.variants.length; i++) {
+        final car = MyCar(id: 'x', vehicle: v.id, variant: i, year: v.variants[i].to);
+        for (final size in mySizes(car)) {
+          expect(tyres.where((t) => t.isNew && !t.isTube && t.seg == v.seg && t.size == size), isNotEmpty, reason: '${v.name} $size');
+        }
+        expect(tyresFor(car), isNotEmpty, reason: v.name);
+      }
+    }
+  });
+  test('vehicle years go back fifteen years, never further', () {
+    final oldest = DateTime.now().year - 15;
+    for (final v in vehicles) {
+      expect(v.from, greaterThanOrEqualTo(oldest), reason: v.name);
+      for (var y = v.from; y <= v.to; y++) {
+        expect(v.versionsIn(y), isNotEmpty, reason: '${v.name} $y');
+      }
+    }
+  });
+  test('retread and refurbished stay in their own section', () {
+    expect(tyres.where((t) => !t.isNew), isNotEmpty);
+    expect(runFilter(const Filter(mine: false), null).every((t) => t.isNew && !t.isTube), true);
+    expect(runFilter(const Filter(mine: false, renewed: true), null).every((t) => !t.isNew && t.tread != null), true);
+  });
+  test('today is offered, at least 30 minutes after paying', () {
+    start();
+    expect(dayKey(days(store).first), '2027-03-10');
+    clock = () => DateTime(2027, 3, 10, 9, 40);
+    expect(tooSoon('2027-03-10', '10 AM'), true);
+    expect(tooSoon('2027-03-10', '11 AM'), false);
+    expect(freeSlots('2027-03-10').first, asap);
+    expect(freeSlots('2027-03-10'), isNot(contains('10 AM')));
+    expect(tooSoon('2027-03-10', '12 – 3 PM'), false);
+    clock = () => DateTime(2027, 3, 10, 18, 45);
+    expect(freeSlots('2027-03-10'), isEmpty);
+    expect(dayKey(days(store).first), '2027-03-11');
+  });
+  test('tyres for a second vehicle are not a mistake', () {
+    start(const [Line('milaze-1856515', 4)]);
+    store.set((s) => s.cars = [...s.cars, const MyCar(id: 'b', vehicle: 'activa', variant: 1, year: 2016)]);
+    store.setQty('zapper-9010010', 2, 'b');
+    expect(cartWarnings(store), isEmpty);
+    store.setQty('zapper-9010010', 2, otherVehicle);
+    expect(cartWarnings(store), isEmpty);
+  });
+  test('modify order: a dearer size is paid for, the bill still adds up', () {
+    start();
+    final o = place(Pay.paid, 'upi'), was = o.bill.total, dear = tyreBySku('ecotred-2156017');
+    final changed = [SubOrder(o.subs[0].seller, [Line(dear.sku, 4, dear.price)], o.subs[0].stage)];
+    final b = orderBill(o, changed, o.extras, '284001');
+    expect(b.tyres, dear.price * 4);
+    expect(b.total, was + (dear.price - o.subs[0].lines.first.price) * 4);
+  });
+  test('no one is ever shown a shop name or an owner', () {
+    for (final p in partners) {
+      expect('${p.area} ${p.address}'.toLowerCase(), isNot(anyOf(contains('mrf'), contains('showroom'))));
     }
   });
 }

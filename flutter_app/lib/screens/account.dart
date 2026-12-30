@@ -434,7 +434,7 @@ class BenchPanel extends StatelessWidget {
           sec('Latest order', o == null
               ? [Text('Place an order first.', style: ts(15, c: C.mute))]
               : [
-                  if (o.pay == Pay.hold && o.ask == null) ...[chip('Seller says yes', false, () => patch(o.id, (o) => o.copy(ask: true))), chip('Seller says no', false, () => patch(o.id, (o) => o.copy(ask: false)))],
+                  if (o.pay == Pay.hold && o.ask == null) ...[chip('Stock is there', false, () => patch(o.id, (o) => o.copy(ask: true))), chip('Stock is not there', false, () => patch(o.id, (o) => o.copy(ask: false)))],
                   if (o.pay == Pay.pending) ...[chip('Bank says paid', false, () => settle(o.id, true)), chip('Bank says failed', false, () => settle(o.id, false))],
                   if (o.pay == Pay.paid && stageOf(o) != null && stageOf(o) != Stage.completed) chip('Move to next step', false, () => advance(o.id)),
                   Text('${o.id}, ${stageOf(o)?.name ?? 'cancelled'}', style: ts(15, c: C.mute)),

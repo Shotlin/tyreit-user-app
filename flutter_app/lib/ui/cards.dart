@@ -12,7 +12,7 @@ import 'motion.dart';
 import 'nav.dart';
 import 'theme.dart';
 
-String stockText(Tyre x) => switch (x.stock) { Stock.inStock => t('In stock'), Stock.confirm => t('Seller confirms first'), Stock.out => t('Not available now') };
+String stockText(Tyre x) => switch (x.stock) { Stock.inStock => t('In stock'), Stock.confirm => t('We confirm stock first'), Stock.out => t('Not available now') };
 
 /// Photo of a tyre; the black MRF is lifted a little on dark grounds.
 class TyrePic extends StatelessWidget {
@@ -39,7 +39,7 @@ class TyreCard extends StatelessWidget {
         final card = Stack(children: [
           Tile(
               bg: bg, height: h, padding: const EdgeInsets.fromLTRB(16, 15, 14, 15), onTap: () => Go.to(context, '/tyre/${x.sku}'),
-              label: '${x.maker.name} ${t(x.name)}, ${x.size}, ${rupee(x.price)}, ${x.off > 0 ? '${t('M.R.P.')} ${rupee(x.mrp)}, ' : ''}${stockText(x)}${f == Fit.fits ? ', ${t('Fits your {car}', {'car': vehicleById(s.activeCar!.vehicle).model})}' : ''}',
+              label: '${x.maker.name} ${t(x.name)}, ${x.size}, ${rupee(x.price)}, ${x.off > 0 ? '${t('M.R.P.')} ${rupee(x.mrp)}, ' : ''}${x.isNew ? '' : '${t('Not new')}, '}${stockText(x)}${f == Fit.fits ? ', ${t('Fits your {car}', {'car': vehicleById(s.activeCar!.vehicle).model})}' : ''}',
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(x.maker.name, style: ts(15, w: 700, c: fg)),
                 Padding(padding: const EdgeInsets.only(right: 34), child: Text(t(x.name), maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(22, w: 800, c: fg, h: 1.1))),
@@ -76,6 +76,8 @@ class Mrp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final col = c ?? DefaultTextStyle.of(context).style.color ?? C.maroon, st = ts(size, w: 650, c: col, h: 1.2);
+    // A used tyre has no printed price of its own; say what it is instead.
+    if (!x.isNew) return Text(t('Not new'), maxLines: 1, style: st.copyWith(fontVariations: const [FontVariation('wght', 800)]));
     return Text.rich(TextSpan(style: st, children: x.off == 0
         ? [TextSpan(text: t('M.R.P.'))]
         : [TextSpan(text: '${t('M.R.P.')} '), TextSpan(text: rupee(x.mrp * qty), style: st.copyWith(decoration: TextDecoration.lineThrough, decorationColor: col, decorationThickness: 2)), TextSpan(text: '  ${t('{n}% off', {'n': x.off})}', style: st.copyWith(fontVariations: const [FontVariation('wght', 800)]))]), maxLines: 1);
