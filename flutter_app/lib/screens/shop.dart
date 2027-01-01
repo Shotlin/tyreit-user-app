@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import '../core/feel.dart';
 import '../core/i18n.dart';
+import '../core/live.dart';
 import '../core/rules.dart';
 import '../core/store.dart';
 import '../data/catalog.dart';
@@ -442,7 +443,7 @@ class _ProductState extends State<Product> {
               child: KeyedSubtree(
                   key: buyKey,
                   child: out
-                      ? Btn(notified ? t('We will tell you') : t('Tell me when it is back'), full: true, kind: notified ? Kind.soft : Kind.dark, icon: 'bell', onTap: () { Feel.pop(); s.set((s) => s.notify = notified ? ([...s.notify]..remove(x.sku)) : [...s.notify, x.sku]); })
+                      ? Btn(notified ? t('We will tell you') : t('Tell me when it is back'), full: true, kind: notified ? Kind.soft : Kind.dark, icon: 'bell', onTap: () { Feel.pop(); if (online && !notified) Remote.stockAlert(x.sku); s.set((s) => s.notify = notified ? ([...s.notify]..remove(x.sku)) : [...s.notify, x.sku]); })
                       : inCart == q
                           ? Btn(t('Go to cart'), full: true, kind: Kind.dark, onTap: () => Go.to(context, '/cart'))
                           : Btn(f == Fit.no && warned ? t('Add it anyway') : inCart > 0 ? t('Update to {n}', {'n': q}) : t('Add to cart'), full: true, onTap: () => _add(x)))),

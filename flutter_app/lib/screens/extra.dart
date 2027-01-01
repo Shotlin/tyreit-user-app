@@ -7,6 +7,7 @@ import '../data/partners.dart';
 import '../core/actions.dart';
 import '../core/feel.dart';
 import '../core/i18n.dart';
+import '../core/live.dart';
 import '../core/rules.dart';
 import '../core/store.dart';
 import '../data/catalog.dart';
@@ -207,8 +208,12 @@ class _ServiceVisitState extends State<ServiceVisit> {
     if (store.user == null) return Go.to(context, '/login');
     setState(() => busy = true);
     try {
-      await server(900);
-      store.set((s) => s.visits = [Visit(id: uid('SV'), date: date, slot: slot, services: [...pick], carId: s.car), ...s.visits]);
+      if (online) {
+        await Remote.visit(services: [...pick], date: date, slot: slot);
+      } else {
+        await server(900);
+        store.set((s) => s.visits = [Visit(id: uid('SV'), date: date, slot: slot, services: [...pick], carId: s.car), ...s.visits]);
+      }
       Feel.done();
       if (!mounted) return;
       toast(context, t('Booked. Pay the service partner.'));
@@ -263,7 +268,7 @@ class _CareState extends State<Care> {
           Tile(bg: C.mint, height: tiny ? 306 : 250, padding: EdgeInsets.zero, pattern: .06, child: Stack(children: [Positioned(right: wide ? 40 : tiny ? 6 : -6, bottom: 0, width: wide ? 220 : tiny ? 118 : 168, height: wide ? 226 : tiny ? 140 : 200, child: const HelpScene(2)), Positioned(left: 20, top: 20, width: wide ? 340 : tiny ? 244 : 178, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Shout(t('Look after them'), size: wide ? 54 : 40), const SizedBox(height: 8), Text(t('Your warranty in one place, and small habits that make tyres last.'), style: ts(16, w: 600, h: 1.22))]))])),
           H2(t('Warranty cards'), size: 28, padding: const EdgeInsets.fromLTRB(4, 26, 4, 12)),
           if (cards.isEmpty) ...[
-            _WarrantyCard(tyre: carTyres.firstWhere((x) => x.brand == 'mrf'), qty: 4, from: DateTime.now(), sample: true, open: false),
+            _WarrantyCard(tyre: carTyres.firstWhere((x) => x.brand == 'mrf', orElse: () => tyres.first), qty: 4, from: DateTime.now(), sample: true, open: false),
             Padding(padding: const EdgeInsets.fromLTRB(6, 2, 6, 0), child: Text(t('Once your tyres are fitted or delivered, their warranty cards slide in here.'), style: ts(16))),
           ],
           for (final (i, (o, sub, l)) in cards.indexed)
@@ -366,7 +371,7 @@ class _ReferState extends State<Refer> {
   @override
   void initState() {
     super.initState();
-    if (store.refer.isEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => store.set((s) => s.refer = uid('TY')));
+    if (store.refer.isEmpty && !online) WidgetsBinding.instance.addPostFrameCallback((_) => store.set((s) => s.refer = uid('TY')));
   }
 
   Future<void> _share() async {
@@ -387,7 +392,7 @@ class _ReferState extends State<Refer> {
   }
 
   @override
-  Widget build(BuildContext context) => Watch((context, s) => Page2(bg: C.red, pattern: .1, maxWidth: 560, header: Top(t('Tell a friend')), bar: KeyedSubtree(key: box, child: Btn(t('Share my code'), icon: 'share', kind: Kind.cream, full: true, onTap: _share)), children: [
+  Widget build(BuildContext context) => Watch((context, s) => Page2(bg: C.red, pattern: .1, maxWidth: 560, header: Top(t('Tell a friend')), bar: KeyedSubtree(key: box, child: s.refer.isEmpty ? Btn(t('Sign in to get your code'), kind: Kind.cream, full: true, onTap: () => Go.to(context, '/login')) : Btn(t('Share my code'), icon: 'share', kind: Kind.cream, full: true, onTap: _share)), children: [
         Shout(t('Good tyres. Pass it on.'), size: 54, c: C.butter),
         const SizedBox(height: 4),
         const SizedBox(height: 176, child: HelpScene(3)),

@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:math';
+import '../data/api.dart' show Offline;
 import '../data/catalog.dart';
 import '../data/config.dart';
+import 'live.dart';
 import 'rules.dart';
 import 'store.dart';
 
-class Offline implements Exception {}
+export '../data/api.dart' show Offline;
 
 class Taken implements Exception {}
 
@@ -33,7 +35,7 @@ bool slotFull(String day, int i) {
 
 List<String> freeSlots(String day) => [
       if (isToday(day) && !tooSoon(day, asap)) asap,
-      for (var i = 0; i < Config.slots.length; i++) if (!slotFull(day, i) && !tooSoon(day, Config.slots[i])) Config.slots[i],
+      for (var i = 0; i < Config.slots.length; i++) if ((online || !slotFull(day, i)) && !tooSoon(day, Config.slots[i])) Config.slots[i],
     ];
 
 /// Delivery windows for one day.
@@ -47,12 +49,20 @@ Draft makeDraft(Store s) {
 }
 
 Bill draftBill(Store s) {
+  if (online) {
+    final b = Remote.billFor(s);
+    if (b != null) return b;
+  }
   final d = s.draft!, a = s.addresses.where((x) => x.id == d.address).firstOrNull;
   return makeBill(s.cart, d.service, d.service == Service.showroom ? s.pin : a?.pin ?? s.pin, d.extras, s.firstUsed);
 }
 
 /// Hold the exact tyres before any money moves. Fails when someone else took the last one.
 Future<void> reserve() async {
+  if (online) {
+    await Remote.hold();
+    return;
+  }
   await server(900);
   if (store.bench.race) {
     store.set((s) => s.bench = s.bench.copy(race: false));
@@ -102,7 +112,7 @@ Stage? stageOf(Order o) {
   return l.isEmpty ? null : Stage.values[l.map((x) => x.stage.index).reduce(min)];
 }
 
-bool canChange(Order o) => (stageOf(o)?.index ?? 9) < 3 && o.pay != Pay.failed;
+bool canChange(Order o) => online ? o.mayModify || o.mayCancel : (stageOf(o)?.index ?? 9) < 3 && o.pay != Pay.failed;
 
 /// Refund = the tyres of that seller; fees come back only when the whole order is cancelled.
 int refundOf(Order o, int i) {

@@ -7,6 +7,8 @@ import 'shop.dart' show PartnerCard;
 import '../core/actions.dart';
 import '../core/feel.dart';
 import '../core/i18n.dart';
+import '../core/live.dart';
+import '../data/api.dart';
 import '../core/rules.dart';
 import '../core/store.dart';
 import '../data/catalog.dart';
@@ -262,7 +264,7 @@ class Login extends StatefulWidget {
 
 class _LoginState extends State<Login> {
   final ph = TextEditingController(), code = TextEditingController(), name = TextEditingController(), fn = FocusNode();
-  String? sent;
+  String? sent, request;
   bool busy = false, bad = false;
   int left = 0;
   Timer? tm;
@@ -280,10 +282,13 @@ class _LoginState extends State<Login> {
     if (!isPhone(ph.text) || busy) return;
     setState(() => busy = true);
     try {
-      await server(700);
+      // The server shows the code only on a test build; otherwise it goes by SMS.
+      final asked = online ? await Remote.requestCode(ph.text) : null;
+      if (asked == null) await server(700);
       if (!mounted) return;
       setState(() {
-        sent = code4();
+        request = asked?.id;
+        sent = asked?.code ?? code4();
         code.clear();
         bad = false;
         left = 30;
@@ -296,6 +301,8 @@ class _LoginState extends State<Login> {
       WidgetsBinding.instance.addPostFrameCallback((_) => fn.requestFocus());
     } on Offline {
       if (mounted) toast(context, t('No connection. Try again.'));
+    } on ApiError catch (e) {
+      if (mounted) toast(context, t(apiSays(e)));
     }
     if (mounted) setState(() => busy = false);
   }
@@ -303,20 +310,34 @@ class _LoginState extends State<Login> {
   Future<void> _check(String c) async {
     setState(() => bad = false);
     if (c.length < 4 || busy) return;
-    if (c != sent) {
+    if (!online && c != sent) {
       Feel.no();
       return setState(() => bad = true);
     }
     setState(() => busy = true);
     try {
-      await server(500);
+      if (online) {
+        await Remote.verify(request!, c, ph.text, name.text.trim());
+      } else {
+        await server(500);
+        if (!mounted) return;
+        store.set((s) => s.user = (name: name.text.trim(), phone: ph.text));
+      }
       if (!mounted) return;
       Feel.bolt();
-      store.set((s) => s.user = (name: name.text.trim(), phone: ph.text));
       toast(context, t('You are in'));
       return Go.back(context);
     } on Offline {
       if (mounted) toast(context, t('No connection. Try again.'));
+    } on ApiError catch (e) {
+      if (mounted) {
+        if (e.code == 'OTP_INVALID') {
+          Feel.no();
+          setState(() => bad = true);
+        } else {
+          toast(context, t(apiSays(e)));
+        }
+      }
     }
     if (mounted) setState(() => busy = false);
   }
@@ -345,7 +366,7 @@ class _LoginState extends State<Login> {
                 ]))),
         if (bad) Padding(padding: const EdgeInsets.only(top: 12), child: Semantics(liveRegion: true, child: Text(t('That code is not right. Check it and try again.'), style: ts(17, w: 750)))),
         const SizedBox(height: 16),
-        Tile(bg: C.butter, r: 22, padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t('Demo code: {c}', {'c': sent!}), style: ts(22, w: 800)), Text(t('No SMS is sent in this version.'), style: ts(15))])),
+        if (sent!.isNotEmpty) Tile(bg: C.butter, r: 22, padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t('Demo code: {c}', {'c': sent!}), style: ts(22, w: 800)), Text(t('No SMS is sent in this version.'), style: ts(15))])),
         const SizedBox(height: 14),
         Wrap(spacing: gap, runSpacing: gap, children: [Btn(left > 0 ? t('New code in {n}s', {'n': left}) : t('Send a new code'), sm: true, kind: Kind.cream, onTap: left > 0 || busy ? null : _send), Btn(t('Change number'), sm: true, kind: Kind.dark, onTap: () => setState(() => sent = null))]),
         if (busy) const Padding(padding: EdgeInsets.only(top: 20), child: Align(alignment: Alignment.centerLeft, child: ColorFiltered(colorFilter: brighter, child: Rolling()))),
@@ -403,14 +424,14 @@ class Account extends StatelessWidget {
           ]),
           Rows([Row2('heart', t('Saved tyres'), value: '${s.wish.length}', onTap: () => go('/saved')), Row2('pin', t('Addresses'), value: '${s.addresses.length}', onTap: () => go('/addresses')), Row2('help', t('Help'), onTap: () => go('/help')), Row2('lock', t('Privacy and terms'), onTap: () => go('/privacy'))]),
           Rows([
-            Row2('bell', t('Order alerts'), sub: t('Only about your orders'), on: s.push, onTap: () => tog((s) => s.push = !s.push)),
-            Row2('phone', t('WhatsApp updates'), sub: t('Off until you switch it on'), on: s.whatsapp, onTap: () => tog((s) => s.whatsapp = !s.whatsapp)),
+            if (!online) Row2('bell', t('Order alerts'), sub: t('Only about your orders'), on: s.push, onTap: () => tog((s) => s.push = !s.push)),
+            if (!online) Row2('phone', t('WhatsApp updates'), sub: t('Off until you switch it on'), on: s.whatsapp, onTap: () => tog((s) => s.whatsapp = !s.whatsapp)),
             Row2('sound', t('Sounds'), on: s.sound, onTap: () => tog((s) => s.sound = !s.sound)),
             Row2('globe', t('Language'), value: s.lang == 'en' ? 'English' : 'हिंदी', onTap: () => tog((s) => s.lang = s.lang == 'en' ? 'hi' : 'en')),
           ]),
           Rows([
-            if (demoTools) Row2('flask', t('Demo controls'), onTap: () => sheet(context, t('Demo controls'), (_) => const BenchPanel())),
-            if (s.user != null) Row2('back', t('Log out'), onTap: () { s.set((s) => s.user = null); toast(context, t('Logged out')); }),
+            if (demoTools && !online) Row2('flask', t('Demo controls'), onTap: () => sheet(context, t('Demo controls'), (_) => const BenchPanel())),
+            if (s.user != null) Row2('back', t('Log out'), onTap: () { online ? Remote.signOut() : s.set((s) => s.user = null); toast(context, t('Logged out')); }),
           ]),
           const Padding(padding: EdgeInsets.symmetric(vertical: 26), child: Center(child: Logo(h: 60))),
         ];
@@ -449,6 +470,7 @@ class Addresses extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Watch((context, s) {
         void edit([Address? a]) => sheet(context, a == null ? t('New address') : t('Edit address'), (c) => AddressForm(start: a, onSave: (n) {
+              if (online && a != null) Remote.editAddress(n).catchError((_) {});
               s.set((s) => s.addresses = a == null ? [...s.addresses, n] : [for (final x in s.addresses) x.id == n.id ? n : x]);
               Navigator.pop(c);
             }));
@@ -459,7 +481,8 @@ class Addresses extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: gap),
                 child: Reveal(
                     key: ValueKey(a.id),
-                    child: Tile(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t(a.label), style: ts(23, w: 800)), const SizedBox(height: 5), Text('${a.name}, ${a.phone}\n${a.line}, ${a.pin}', style: ts(16)), const SizedBox(height: 12), Row(children: [Btn(t('Edit'), sm: true, kind: Kind.soft, onTap: () => edit(a)), const SizedBox(width: gap), Btn(t('Remove'), sm: true, kind: Kind.soft, onTap: () { final was = s.addresses; s.set((s) => s.addresses = s.addresses.where((x) => x.id != a.id).toList()); toast(context, t('Address removed'), t('Undo'), () => s.set((s) => s.addresses = was)); })])])))),
+                    child: Tile(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t(a.label), style: ts(23, w: 800)), const SizedBox(height: 5), Text('${a.name}, ${a.phone}\n${a.line}, ${a.pin}', style: ts(16)), const SizedBox(height: 12), Row(children: [Btn(t('Edit'), sm: true, kind: Kind.soft, onTap: () => edit(a)), const SizedBox(width: gap), Btn(t('Remove'), sm: true, kind: Kind.soft, onTap: () { final was = s.addresses; if (online) Remote.drop('addresses', a.id);
+                      s.set((s) => s.addresses = s.addresses.where((x) => x.id != a.id).toList()); toast(context, t('Address removed'), t('Undo'), () => s.set((s) => s.addresses = [for (final x in was) online && x.id == a.id ? Address(id: uid('A'), label: x.label, name: x.name, phone: x.phone, line: x.line, pin: x.pin, map: x.map) : x])); })])])))),
         ]);
       });
 }
@@ -495,12 +518,24 @@ class _HelpPageState extends State<HelpPage> {
         Future<void> send() async {
           up(() => busy = true);
           try {
-            await server(700);
-            final id = uid('HT');
-            store.set((s) => s.tickets = [Ticket(id: id, order: ord, topic: topic, note: note.text.trim(), at: DateTime.now().millisecondsSinceEpoch), ...s.tickets]);
+            final String id;
+            if (online) {
+              if (!Api.signedIn) {
+                if (c.mounted) Navigator.pop(c);
+                if (mounted) Go.to(context, '/login');
+                return;
+              }
+              id = await Remote.ticket(topic: Remote.topicOf(topic), orderSid: store.order(ord)?.sid, message: note.text.trim().isEmpty ? topic : note.text.trim());
+            } else {
+              await server(700);
+              id = uid('HT');
+              store.set((s) => s.tickets = [Ticket(id: id, order: ord, topic: topic, note: note.text.trim(), at: DateTime.now().millisecondsSinceEpoch), ...s.tickets]);
+            }
             note.clear();
             if (c.mounted) Navigator.pop(c);
             if (mounted) toast(context, t('Got it. Your ticket is {id}', {'id': id}));
+          } on ApiError catch (e) {
+            if (mounted) toast(context, t(apiSays(e)));
           } on Offline {
             if (mounted) toast(context, t('No connection. Your words are still here.'));
           }
@@ -544,7 +579,15 @@ class Privacy extends StatelessWidget {
               Text(t('Your cars, addresses, saved tyres and login are removed from this phone. Orders stay, because invoices must be kept by law.')),
               const SizedBox(height: 18),
               Row(children: [
-                Btn(t('Delete'), kind: Kind.soft, onTap: () {
+                Btn(t('Delete'), kind: Kind.soft, onTap: () async {
+                  if (online && Api.signedIn) {
+                    try {
+                      await Remote.erase();
+                    } catch (_) {
+                      if (c.mounted) toast(c, t('No connection. Try again.'));
+                      return;
+                    }
+                  }
                   store.set((s) {
                     s.user = null;
                     s.cars = [];

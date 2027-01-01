@@ -5,9 +5,12 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'core/feel.dart';
 import 'core/store.dart';
+import 'data/api.dart';
+import 'data/config.dart';
 import 'router.dart';
 import 'screens/account.dart';
 import 'ui/art.dart';
+import 'ui/boot.dart';
 import 'ui/logo.dart';
 import 'ui/side.dart';
 import 'ui/theme.dart';
@@ -22,7 +25,8 @@ Future<void> main() async {
   await Art.load(logoTyre);
   if (kIsWeb && Uri.base.queryParameters['sem'] == '1') SemanticsBinding.instance.ensureSemantics();
   PaintingBinding.instance.imageCache.maximumSizeBytes = 90 << 20;
-  runApp(const TyreIt());
+  if (online) await Api.load();
+  runApp(online ? const Boot(app: TyreIt()) : const TyreIt());
 }
 
 class TyreIt extends StatefulWidget {

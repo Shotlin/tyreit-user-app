@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../core/feel.dart';
 import '../core/i18n.dart';
+import '../core/live.dart';
+import '../data/config.dart';
 import '../core/rules.dart';
 import '../core/store.dart';
 import '../data/catalog.dart';
@@ -328,12 +330,14 @@ class _CarBay extends StatelessWidget {
                           label: t('Remove {car}', {'car': v.name}),
                           onTap: () {
                             final was = (s.cars, s.car);
+                            if (online) Remote.drop('vehicles', c.id);
                             s.set((s) {
                               s.cars = s.cars.where((x) => x.id != c.id).toList();
                               if (s.car == c.id) s.car = s.cars.firstOrNull?.id;
                             });
                             toast(context, t('{car} removed', {'car': v.name}), t('Undo'), () => s.set((s) {
-                                  s.cars = was.$1;
+                                  // Taken off the server already: it is saved afresh when next used.
+                                  s.cars = [for (final x in was.$1) online && x.id == c.id ? MyCar(id: uid('C'), vehicle: x.vehicle, variant: x.variant, year: x.year, plate: x.plate, km: x.km) : x];
                                   s.car = was.$2;
                                 }));
                           },

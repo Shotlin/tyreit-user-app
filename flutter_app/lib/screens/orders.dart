@@ -7,6 +7,7 @@ import '../data/partners.dart';
 import '../core/actions.dart';
 import '../core/feel.dart';
 import '../core/i18n.dart';
+import '../core/live.dart';
 import '../core/invoice.dart';
 import '../core/rules.dart';
 import '../core/store.dart';
@@ -98,7 +99,16 @@ class VisitTile extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t('Service visit'), style: ts(16, w: 700)), Text('${dayName(d)} ${dayMonth(d)}, ${slotText(v.slot)}', style: ts(25, w: 800)), Text(extras.where((x) => v.services.contains(x.id)).map((x) => t(x.name)).join(', '), style: ts(16))])), const Pic('p-cross', h: 62)]),
           Tap(
-              onTap: () {
+              onTap: () async {
+                if (online) {
+                  try {
+                    await Remote.cancelVisit(v.id);
+                    if (context.mounted) toast(context, t('Visit cancelled'));
+                  } catch (_) {
+                    if (context.mounted) toast(context, t('No connection. Try again.'));
+                  }
+                  return;
+                }
                 store.set((s) => s.visits = [for (final x in s.visits) x.id == v.id ? x.cancel() : x]);
                 toast(context, t('Visit cancelled'), t('Undo'), () => store.set((s) => s.visits = [for (final x in s.visits) x.id == v.id ? v : x]));
               },
@@ -227,7 +237,7 @@ class OrderPage extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(o.reviewed > 0 ? t('Thank you for the review') : t('How do they roll?'), style: ts(25, w: 800)),
               const SizedBox(height: 10),
-              Row(children: [for (var n = 1; n <= 5; n++) Expanded(child: Tap(onTap: () { Feel.bolt(); patch(o.id, (o) => o.copy(reviewed: n)); }, label: t('{n} of 5', {'n': n}), checked: o.reviewed == n, radio: true, child: Spring(to: o.reviewed >= n ? 1 : 0, delay: Duration(milliseconds: n * 60), spring: Springs.soft, builder: (_, v, k) => Opacity(opacity: .28 + .72 * v.clamp(0, 1), child: Transform.rotate(angle: v * math.pi * 2, child: k)), child: const Padding(padding: EdgeInsets.all(3), child: Pic('tyre-side', h: 56, cache: 180)))))]),
+              Row(children: [for (var n = 1; n <= 5; n++) Expanded(child: Tap(onTap: () { Feel.bolt(); if (online) Remote.review(o, n).catchError((_) {}); patch(o.id, (o) => o.copy(reviewed: n)); }, label: t('{n} of 5', {'n': n}), checked: o.reviewed == n, radio: true, child: Spring(to: o.reviewed >= n ? 1 : 0, delay: Duration(milliseconds: n * 60), spring: Springs.soft, builder: (_, v, k) => Opacity(opacity: .28 + .72 * v.clamp(0, 1), child: Transform.rotate(angle: v * math.pi * 2, child: k)), child: const Padding(padding: EdgeInsets.all(3), child: Pic('tyre-side', h: 56, cache: 180)))))]),
             ])),
           if (change && o.pay != Pay.pending) Btn(t('Modify order'), icon: 'spanner', full: true, onTap: () => modifyOrder(context, o)),
           if (stage != null && paid && i >= 3)

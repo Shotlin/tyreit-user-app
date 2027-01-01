@@ -157,7 +157,7 @@ String slotText(String slot) => slot == asap ? t('As soon as possible') : slot;
 
 /// True when [slot] on [day] no longer leaves 30 minutes after paying now.
 bool tooSoon(String day, String slot) {
-  final now = clock(), d = fromKey(day), ready = now.add(const Duration(minutes: Config.sameDayBufferMinutes));
+  final now = clock(), d = fromKey(day), ready = now.add(Duration(minutes: Config.sameDayBufferMinutes));
   if (d.year != now.year || d.month != now.month || d.day != now.day) return d.isBefore(DateTime(now.year, now.month, now.day));
   final at = slot == asap ? Config.lastHour : slotHours(slot).from;
   return ready.isAfter(DateTime(now.year, now.month, now.day, at));

@@ -34,7 +34,7 @@ class Vehicle {
 }
 
 /// Sample fitment table. Must be replaced by maker-approved data before launch (CAT-05).
-const vehicles = [
+final List<Vehicle> vehicles = [
   Vehicle('swift', 'Maruti', 'Swift', 'Hatchback', 'car-swift', Segment.passengerCar, [Variant('ZXi', '185/65 R15'), Variant('LXi / VXi', '165/80 R14')], 2.1352, [(.1542, .8075, .0885), (.8188, .811, .0877)]),
   Vehicle('baleno', 'Maruti', 'Baleno', 'Hatchback', 'car-baleno', Segment.passengerCar, [Variant('Sigma / Delta', '185/65 R15', from: 2015), Variant('Zeta / Alpha', '195/55 R16', from: 2015)], 2.2, [(.155, .8048, .0878), (.82, .7968, .0905)]),
   Vehicle('wagonr', 'Maruti', 'WagonR', 'Hatchback', 'car-wagonr', Segment.passengerCar, [Variant('LXi / VXi', '165/70 R14', from: 2019), Variant('LXi / VXi', '155/65 R14', to: 2018)], 1.8122, [(.1436, .8277, .0942), (.8432, .8277, .0942)]),

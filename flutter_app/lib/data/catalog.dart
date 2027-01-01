@@ -27,15 +27,20 @@ class Brand {
 }
 
 /// MRF is shown first everywhere (client change 10).
-const brands = [
+final List<Brand> brands = [
   Brand('mrf', 'MRF', 'Built to last'),
   Brand('ceat', 'CEAT', 'Calm in the city'),
   Brand('apollo', 'Apollo', 'Soft on bad roads'),
   Brand('jk', 'JK Tyre', 'Easy on the pocket'),
   Brand('bridgestone', 'Bridgestone', 'Quiet on the highway'),
 ];
-Brand brandById(String id) => brands.firstWhere((b) => b.id == id);
-int brandRank(String id) => brands.indexWhere((b) => b.id == id);
+/// Makers the server lists that have no picture of their own here.
+final List<Brand> otherBrands = [];
+Brand brandById(String id) => [...brands, ...otherBrands].firstWhere((b) => b.id == id, orElse: () => Brand(id, id, ''));
+int brandRank(String id) {
+  final i = brands.indexWhere((b) => b.id == id);
+  return i < 0 ? brands.length : i;
+}
 
 /// Car sizes sold in the last fifteen years, newest fitments first.
 const carSizeList = [
@@ -132,10 +137,11 @@ class Tyre {
   Brand get maker => brandById(brand);
   bool get isTube => type == ProductType.tube;
   bool get isNew => condition == Condition.brandNew;
-  String get img => isTube ? 'tube' : 'tyre-${_segPic[seg] ?? brand}';
+  String get img => isTube ? 'tube' : 'tyre-$_pic';
+  String get _pic => _segPic[seg] ?? (const ['mrf', 'ceat', 'apollo', 'jk', 'bridgestone'].contains(brand) ? brand : 'apollo');
 
   /// Name of the turning frames in assets/seq; tubes do not turn.
-  String? get spin => isTube ? null : _segPic[seg] ?? brand;
+  String? get spin => isTube ? null : _pic;
   int get warranty => months ~/ 12;
   int get kmh => _kmh[speed] ?? 0;
   int get off => mrp > price ? ((mrp - price) * 100 / mrp).round() : 0;
@@ -251,9 +257,29 @@ final _bySku = {for (final t in tyres) t.sku: t};
 Tyre? tyreOrNull(String? sku) => _bySku[sku];
 Tyre tyreBySku(String sku) => _bySku[sku]!;
 
+/// A connected build swaps the sample listings for the server's.
+void loadTyres(List<Tyre> all) {
+  tyres
+    ..clear()
+    ..addAll(all);
+  _bySku
+    ..clear()
+    ..addAll({for (final t in all) t.sku: t});
+  carTyres
+    ..clear()
+    ..addAll(all.where((t) => t.seg == Segment.passengerCar && t.isNew && !t.isTube));
+}
+
+/// Something once ordered that is no longer on sale: it still has to show in the order.
+void keepTyre(Tyre t) => _bySku.putIfAbsent(t.sku, () => t);
+
 /// New car tyres: the brand wheel, the size dials and "help me choose" work on these.
 final carTyres = [for (final t in tyres) if (t.seg == Segment.passengerCar && t.isNew && !t.isTube) t];
-int lowestPrice(String brand) => carTyres.where((t) => t.brand == brand && t.stock != Stock.out).map((t) => t.price).reduce((a, b) => a < b ? a : b);
+int lowestPrice(String brand) {
+  var at = carTyres.where((t) => t.brand == brand && t.stock != Stock.out);
+  if (at.isEmpty) at = carTyres.where((t) => t.brand == brand);
+  return at.isEmpty ? 0 : at.map((t) => t.price).reduce((a, b) => a < b ? a : b);
+}
 
 int? deliveryDays(Tyre t, String pin) => zones[pin] == null ? null : switch (t.stock) { Stock.inStock => 1, Stock.confirm => 3, Stock.out => null };
 int? deliveryFee(int qty, String pin) {

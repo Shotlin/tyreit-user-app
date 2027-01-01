@@ -42,9 +42,12 @@ class Line {
 
   /// The saved vehicle these were chosen for, when the buyer has more than one.
   final String? car;
-  const Line(this.sku, this.qty, [this.price = 0, this.car]);
-  Map<String, dynamic> toJson() => {'sku': sku, 'qty': qty, 'price': price, 'car': ?car};
-  Line.from(Map<String, dynamic> j) : this(j['sku'], j['qty'], j['price'] ?? 0, j['car']);
+
+  /// The server's id of an ordered line (connected build only).
+  final String? lid;
+  const Line(this.sku, this.qty, [this.price = 0, this.car, this.lid]);
+  Map<String, dynamic> toJson() => {'sku': sku, 'qty': qty, 'price': price, 'car': ?car, 'lid': ?lid};
+  Line.from(Map<String, dynamic> j) : this(j['sku'], j['qty'], j['price'] ?? 0, j['car'], j['lid']);
 }
 
 class Bill {
@@ -87,10 +90,15 @@ class Order {
   final bool? ask;
   final Helper? helper;
   final String? carId;
-  const Order({required this.id, required this.at, required this.subs, required this.service, required this.date, required this.slot, this.address, required this.extras, required this.bill, required this.pay, this.ask, this.helper, required this.ref, required this.method, this.carId, required this.otp, this.reviewed = 0});
-  Order copy({String? date, String? slot, List<SubOrder>? subs, Pay? pay, bool? ask, String? ref, int? reviewed, String? method, Address? address, List<String>? extras, Bill? bill}) => Order(id: id, at: at, subs: subs ?? this.subs, service: service, date: date ?? this.date, slot: slot ?? this.slot, address: address ?? this.address, extras: extras ?? this.extras, bill: bill ?? this.bill, pay: pay ?? this.pay, ask: ask ?? this.ask, helper: helper, ref: ref ?? this.ref, method: method ?? this.method, carId: carId, otp: otp, reviewed: reviewed ?? this.reviewed);
-  Map<String, dynamic> toJson() => {'id': id, 'at': at, 'subs': [for (final s in subs) s.toJson()], 'service': service.name, 'date': date, 'slot': slot, 'address': address?.toJson(), 'extras': extras, 'bill': bill.toJson(), 'pay': pay.name, 'ask': ask, 'helper': _h(helper), 'ref': ref, 'method': method, 'carId': carId, 'otp': otp, 'reviewed': reviewed};
-  Order.from(Map<String, dynamic> j) : this(id: j['id'], at: j['at'], subs: _list(j['subs'], SubOrder.from), service: _en(Service.values, j['service'], Service.showroom), date: j['date'], slot: j['slot'], address: j['address'] == null ? null : Address.from(Map<String, dynamic>.from(j['address'])), extras: List<String>.from(j['extras']), bill: Bill.from(Map<String, dynamic>.from(j['bill'])), pay: _en(Pay.values, j['pay'], Pay.pending), ask: j['ask'], helper: _hf(j['helper']), ref: j['ref'], method: j['method'], carId: j['carId'], otp: j['otp'], reviewed: j['reviewed'] ?? 0);
+
+  /// Connected build only: the server's id, what is still to pay, and what it allows now.
+  final String? sid;
+  final int due;
+  final bool mayCancel, mayModify, mayPay;
+  const Order({required this.id, required this.at, required this.subs, required this.service, required this.date, required this.slot, this.address, required this.extras, required this.bill, required this.pay, this.ask, this.helper, required this.ref, required this.method, this.carId, required this.otp, this.reviewed = 0, this.sid, this.due = 0, this.mayCancel = true, this.mayModify = true, this.mayPay = false});
+  Order copy({String? date, String? slot, List<SubOrder>? subs, Pay? pay, bool? ask, String? ref, int? reviewed, String? method, Address? address, List<String>? extras, Bill? bill}) => Order(id: id, at: at, subs: subs ?? this.subs, service: service, date: date ?? this.date, slot: slot ?? this.slot, address: address ?? this.address, extras: extras ?? this.extras, bill: bill ?? this.bill, pay: pay ?? this.pay, ask: ask ?? this.ask, helper: helper, ref: ref ?? this.ref, method: method ?? this.method, carId: carId, otp: otp, reviewed: reviewed ?? this.reviewed, sid: sid, due: due, mayCancel: mayCancel, mayModify: mayModify, mayPay: mayPay);
+  Map<String, dynamic> toJson() => {'id': id, 'at': at, 'subs': [for (final s in subs) s.toJson()], 'service': service.name, 'date': date, 'slot': slot, 'address': address?.toJson(), 'extras': extras, 'bill': bill.toJson(), 'pay': pay.name, 'ask': ask, 'helper': _h(helper), 'ref': ref, 'method': method, 'carId': carId, 'otp': otp, 'reviewed': reviewed, 'sid': ?sid, 'due': due, 'mayCancel': mayCancel, 'mayModify': mayModify, 'mayPay': mayPay};
+  Order.from(Map<String, dynamic> j) : this(id: j['id'], at: j['at'], subs: _list(j['subs'], SubOrder.from), service: _en(Service.values, j['service'], Service.showroom), date: j['date'], slot: j['slot'], address: j['address'] == null ? null : Address.from(Map<String, dynamic>.from(j['address'])), extras: List<String>.from(j['extras']), bill: Bill.from(Map<String, dynamic>.from(j['bill'])), pay: _en(Pay.values, j['pay'], Pay.pending), ask: j['ask'], helper: _hf(j['helper']), ref: j['ref'], method: j['method'], carId: j['carId'], otp: j['otp'], reviewed: j['reviewed'] ?? 0, sid: j['sid'], due: j['due'] ?? 0, mayCancel: j['mayCancel'] ?? true, mayModify: j['mayModify'] ?? true, mayPay: j['mayPay'] ?? false);
 }
 
 /// The basket as it goes through checkout; survives closing the app.
@@ -156,7 +164,7 @@ String uid([String p = '']) => p + List.generate(6, (_) => _abc[_rnd.nextInt(_ab
 String code4() => '${1000 + _rnd.nextInt(9000)}';
 
 class Store extends ChangeNotifier {
-  static const _key = 'tyreit.v4';
+  static const _key = online ? 'tyreit.live.v1' : 'tyreit.v4';
   SharedPreferences? _p;
   String lang = 'en', pin = '284001', refer = '';
   bool seen = false, firstUsed = false, push = false, whatsapp = false, sound = true;
@@ -239,6 +247,14 @@ class Store extends ChangeNotifier {
   int get cartCount => cart.fold(0, (n, l) => n + l.qty);
   MyCar? get activeCar => cars.where((c) => c.id == car).firstOrNull;
   Order? order(String? id) => orders.where((o) => o.id == id).firstOrNull;
+
+  /// Drops what the shelves no longer carry.
+  void prune() => set((s) {
+        s.cart = s.cart.where((l) => tyreOrNull(l.sku) != null).toList();
+        s.wish = s.wish.where((k) => tyreOrNull(k) != null).toList();
+        s.compare = s.compare.where((k) => tyreOrNull(k) != null).toList();
+        s.recent = s.recent.where((k) => tyreOrNull(k) != null).toList();
+      });
 }
 
 final store = Store();
