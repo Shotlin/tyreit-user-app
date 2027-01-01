@@ -263,6 +263,8 @@ class Login extends StatefulWidget {
 }
 
 class _LoginState extends State<Login> {
+  /// The server's codes are longer than the sample app's.
+  static const digits = online ? 6 : 4;
   final ph = TextEditingController(), code = TextEditingController(), name = TextEditingController(), fn = FocusNode();
   String? sent, request;
   bool busy = false, bad = false;
@@ -309,7 +311,7 @@ class _LoginState extends State<Login> {
 
   Future<void> _check(String c) async {
     setState(() => bad = false);
-    if (c.length < 4 || busy) return;
+    if (c.length < digits || busy) return;
     if (!online && c != sent) {
       Feel.no();
       return setState(() => bad = true);
@@ -361,8 +363,8 @@ class _LoginState extends State<Login> {
             child: SizedBox(
                 height: 92,
                 child: Stack(children: [
-                  Row(children: [for (var i = 0; i < 4; i++) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: Center(child: AspectRatio(aspectRatio: 1, child: AnimatedContainer(duration: const Duration(milliseconds: 180), alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, color: code.text.length > i ? C.rubber : const Color(0x402B060B), border: Border.all(color: code.text.length == i ? C.butter : const Color(0x00FFF0D2), width: 4)), child: code.text.length > i ? Spring(from: -2, to: 0, spring: Springs.pop, builder: (_, v, k) => Transform.rotate(angle: v, child: k), child: Text(code.text[i], style: ts(40, w: 800, c: C.butter, h: 1))) : null))))]]),
-                  Positioned.fill(child: Opacity(opacity: .01, child: Field(t('4 digit code'), code, focus: fn, digits: true, max: 4, size: 30, showLabel: false, auto: true, fill: const [AutofillHints.oneTimeCode], onChanged: _check))),
+                  Row(children: [for (var i = 0; i < digits; i++) ...[if (i > 0) const SizedBox(width: online ? 6 : 10), Expanded(child: Center(child: AspectRatio(aspectRatio: 1, child: AnimatedContainer(duration: const Duration(milliseconds: 180), alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, color: code.text.length > i ? C.rubber : const Color(0x402B060B), border: Border.all(color: code.text.length == i ? C.butter : const Color(0x00FFF0D2), width: 4)), child: code.text.length > i ? Spring(from: -2, to: 0, spring: Springs.pop, builder: (_, v, k) => Transform.rotate(angle: v, child: k), child: Text(code.text[i], style: ts(online ? 28 : 40, w: 800, c: C.butter, h: 1))) : null))))]]),
+                  Positioned.fill(child: Opacity(opacity: .01, child: Field(t(online ? '6 digit code' : '4 digit code'), code, focus: fn, digits: true, max: digits, size: 30, showLabel: false, auto: true, fill: const [AutofillHints.oneTimeCode], onChanged: _check))),
                 ]))),
         if (bad) Padding(padding: const EdgeInsets.only(top: 12), child: Semantics(liveRegion: true, child: Text(t('That code is not right. Check it and try again.'), style: ts(17, w: 750)))),
         const SizedBox(height: 16),

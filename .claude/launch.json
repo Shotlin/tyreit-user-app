@@ -37,6 +37,18 @@
     "design/style-concepts/board"
    ],
    "port": 4173
+  },
+  {
+   "name": "tyre-it-connected",
+   "runtimeExecutable": "python",
+   "runtimeArgs": [
+    "-m",
+    "http.server",
+    "4173",
+    "--directory",
+    "flutter_app/build/web-live"
+   ],
+   "port": 4173
   }
  ]
 }
