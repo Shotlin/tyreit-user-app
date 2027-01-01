@@ -44,7 +44,7 @@ The "Demo controls" in Account (fail a payment, move an order on) show only in d
 
 ## Before launch
 
-- `lib/core/actions.dart` `server()` stands in for the real backend; replace it with API calls, and `place`/`settle` with the payment gateway.
+- Payments are test payments until the backend has a real payment provider.
 - Car sizes in `lib/data/vehicles.dart` need maker-approved data.
 - Release signing: `android/app/build.gradle.kts` still uses the debug key. The Play Store needs your own.
 - Real service partner numbers and addresses, grievance officer, privacy text and the referral reward are marked as open in `lib/data/config.dart` and on screen.
