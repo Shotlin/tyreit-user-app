@@ -789,7 +789,7 @@ class _DoneState extends State<Done> {
                             Text('${dayName(d, long: true)}, ${dayMonth(d)}', style: ts(34, w: 800, h: 1.05)),
                             Text(slotText(o.slot), style: ts(22, w: 750)),
                             const Padding(padding: EdgeInsets.symmetric(vertical: 14), child: Dash(c: C.maroon)),
-                            Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t('Order'), style: ts(15, c: C.mute)), Text(o.id, style: ts(18, w: 750))])), Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text(t('Paid'), style: ts(15, c: C.mute)), Text(rupee(o.bill.total), style: ts(18, w: 750))])]),
+                            Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t('Order'), style: ts(15, c: C.mute)), Text(o.id, style: ts(18, w: 750))])), Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text(t(online ? 'Test payment' : 'Paid'), style: ts(15, c: C.mute)), Text(rupee(o.bill.total), style: ts(18, w: 750))])]),
                           ]),
                         ]))),
               ]),

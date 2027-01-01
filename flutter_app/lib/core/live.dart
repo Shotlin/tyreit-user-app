@@ -257,7 +257,7 @@ class Remote {
       id: '${o['number']}', sid: o['id'], at: DateTime.parse(o['createdAt']).millisecondsSinceEpoch, subs: subs, service: _serviceIn(o['service']), date: o['date'], slot: slotIn(o['slot']),
       address: o['address'] == null ? null : _address({'id': '', ..._m(o['address'])}), extras: List<String>.from(o['extras'] ?? const []),
       bill: Bill(tyres: _rs(b['itemsPaise']), fitting: _rs(b['fittingPaise']), fittingFree: b['fittingFree'] == true, extras: _rs(b['extrasPaise']), fee: _rs(b['serviceFeePaise']), total: _rs(b['totalPaise'])),
-      pay: pay, ask: status == 'awaiting_payment' ? true : null, ref: '${o['number']}', method: '', carId: o['vehicleId'], otp: o['handoverOtp'] as String? ?? '',
+      pay: pay, ask: status == 'awaiting_payment' ? true : null, ref: '', method: '', carId: o['vehicleId'], otp: o['handoverOtp'] as String? ?? '',
       due: _rs(o['duePaise']), mayCancel: o['canCancel'] == true, mayModify: o['canModify'] == true, mayPay: o['canPay'] == true,
     );
   }
@@ -397,12 +397,23 @@ class Remote {
     if (_times.containsKey(k)) return _times[k];
     _times[k] = null;
     Api.send('GET', '/v1/slots', query: {'service': _serviceOut(service), 'date': day, 'addressId': ?address}).then((j) {
-      _times[k] = [for (final x in _l(j['items'])) if (x['available'] != false) slotIn(x['time'])];
-      store.set((_) {});
+      final free = _times[k] = [for (final x in _l(j['items'])) if (x['available'] != false) slotIn(x['time'])];
+      store.set((s) => _fitDraft(s, service, day, free));
     }).catchError((_) {
       _times.remove(k);
     });
     return null;
+  }
+
+  /// Moves what is picked in checkout onto a time the server really has.
+  static void _fitDraft(Store s, Service service, String day, List<String> free) {
+    final d = s.draft;
+    if (d == null || d.service != service || d.date != day || free.contains(d.slot)) return;
+    if (free.isNotEmpty) {
+      s.draft = d.copy(slot: free.first);
+    } else if (fromKey(day).difference(DateTime.now()).inDays < 6) {
+      s.draft = d.copy(date: dayKey(fromKey(day).add(const Duration(days: 1))));
+    }
   }
 
   static ({String key, String quote, String action})? _pending;

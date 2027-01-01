@@ -34,12 +34,13 @@ bool slotFull(String day, int i) {
 }
 
 List<String> freeSlots(String day) => [
-      if (isToday(day) && !tooSoon(day, asap)) asap,
+      // A connected build offers 'soonest' only when the server lists it.
+      if (!online && isToday(day) && !tooSoon(day, asap)) asap,
       for (var i = 0; i < Config.slots.length; i++) if ((online || !slotFull(day, i)) && !tooSoon(day, Config.slots[i])) Config.slots[i],
     ];
 
 /// Delivery windows for one day.
-List<String> freeWindows(String day) => [if (isToday(day) && !tooSoon(day, asap)) asap, for (final w in Config.windows) if (!tooSoon(day, w)) w];
+List<String> freeWindows(String day) => [if (!online && isToday(day) && !tooSoon(day, asap)) asap, for (final w in Config.windows) if (!tooSoon(day, w)) w];
 
 List<String> timesFor(Service s, String day) {
   if (online) {
