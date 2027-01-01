@@ -1,6 +1,7 @@
 // The connected build: the server's catalogue, orders and money are poured into the same lists and store the
 // screens already read, so nothing looks different. Used only when [online].
 import 'dart:async';
+import 'dart:convert';
 import '../data/api.dart';
 import '../data/catalog.dart';
 import '../data/config.dart';
@@ -276,7 +277,25 @@ class Remote {
     return fresh;
   }
 
-  static void _put(Order o) => store.set((s) => s.orders = [o, ...s.orders.where((x) => x.id != o.id)]);
+  static bool _polling = false;
+
+  /// Looks again at every order that can still move, and redraws only if one did.
+  static Future<void> poll() async {
+    if (!Api.signedIn || _polling) return;
+    _polling = true;
+    try {
+      for (final o in store.orders.where((o) => o.pay == Pay.pending || o.pay == Pay.hold || (o.pay == Pay.paid && o.subs.any((x) => x.status == SubStatus.active && x.stage != Stage.completed))).toList()) {
+        final fresh = orderFrom(await Api.send('GET', '/v1/orders/${o.sid}'));
+        if (jsonEncode(fresh.toJson()) != jsonEncode(store.order(o.id)?.toJson())) put(fresh, keepPlace: true);
+      }
+    } catch (_) {/* the next round tries again */} finally {
+      _polling = false;
+    }
+  }
+
+  static void put(Order o, {bool keepPlace = false}) => keepPlace && store.order(o.id) != null ? store.set((s) => s.orders = [for (final x in s.orders) x.id == o.id ? o : x]) : _add(o);
+
+  static void _add(Order o) => store.set((s) => s.orders = [o, ...s.orders.where((x) => x.id != o.id)]);
 
   // ------------------------------------------------------------------ checkout
   /// The server takes an address or a vehicle by its own id, so one typed on the phone is saved there first.
@@ -348,6 +367,23 @@ class Remote {
     return null;
   }
 
+  static final _times = <String, List<String>?>{};
+  static void forgetTimes() => _times.clear();
+
+  /// The times the server has free on a day. Null until it answers.
+  static List<String>? times(Service service, String day) {
+    final a = store.draft?.address, address = _synced(a) ? a : null, k = '${service.name}|$day|${address ?? ''}';
+    if (_times.containsKey(k)) return _times[k];
+    _times[k] = null;
+    Api.send('GET', '/v1/slots', query: {'service': _serviceOut(service), 'date': day, 'addressId': ?address}).then((j) {
+      _times[k] = [for (final x in _l(j['items'])) if (x['available'] != false) slotIn(x['time'])];
+      store.set((_) {});
+    }).catchError((_) {
+      _times.remove(k);
+    });
+    return null;
+  }
+
   static ({String key, String quote, String action})? _pending;
   static ({String key, Order order})? _held;
 
@@ -384,7 +420,8 @@ class Remote {
   /// The order now belongs to the list, and the basket is empty.
   static void placed(Order o) {
     _held = null;
-    _put(o);
+    put(o);
+    _times.clear();
     store.set((s) {
       s.cart = [];
       s.draft = null;
@@ -398,7 +435,12 @@ class Remote {
   static Future<Order> pay(Order o, String method) async {
     final k = _payKeys.putIfAbsent('${o.sid}$method', newKey);
     final p = await Api.send('POST', '/v1/orders/${o.sid}/payment', body: {'method': method}, key: k);
-    await Api.send('POST', '/v1/dev/payments/${p['providerOrderId']}/complete', body: const {'outcome': 'success'});
+    try {
+      await Api.send('POST', '/v1/dev/payments/${p['providerOrderId']}/complete', body: const {'outcome': 'success'});
+    } on ApiError catch (e) {
+      // Already recorded on an earlier try whose answer never reached us: the order says what happened.
+      if (e.code != 'INVALID_STATE' && e.code != 'CONFLICT') rethrow;
+    }
     _payKeys.remove('${o.sid}$method');
     var fresh = orderFrom(await Api.send('GET', '/v1/orders/${o.sid}'));
     for (var i = 0; i < 5 && (fresh.pay != Pay.paid || fresh.mayPay); i++) {

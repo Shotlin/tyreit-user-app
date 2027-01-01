@@ -514,11 +514,38 @@ class _HelpPageState extends State<HelpPage> {
     super.dispose();
   }
 
+  String kind = 'return';
+  int lineAt = 0;
+
+  /// For a handed-over order: which tyre, and what should happen with it.
+  Widget _what(StateSetter up) {
+    final o = store.order(ord);
+    if (!online || topic != 'Change' || o == null || (stageOf(o)?.index ?? 0) < Stage.done.index) return const SizedBox.shrink();
+    final lines = o.subs.expand((x) => x.lines).toList();
+    Widget pick(String label, bool on, VoidCallback tap) => Chip2(label, on: on, radio: true, bg: const Color(0x144B0D16), onTap: () { Feel.tick(); up(tap); });
+    return Padding(
+        padding: const EdgeInsets.only(top: gap),
+        child: Wrap(spacing: gap, runSpacing: gap, children: [
+          pick(t('Return'), kind == 'return', () => kind = 'return'),
+          pick(t('Replacement'), kind == 'replacement', () => kind = 'replacement'),
+          if (lines.length > 1) for (final (i, l) in lines.indexed) pick('${tyreOrNull(l.sku)?.name ?? ''} ${tyreOrNull(l.sku)?.size ?? ''}', lineAt == i, () => lineAt = i),
+        ]));
+  }
+
   void _ask() => sheet(context, t('Tell us'), (c) => StatefulBuilder(builder: (c, up) {
         Future<void> send() async {
           up(() => busy = true);
           try {
             final String id;
+            final done = store.order(ord);
+            if (online && topic == 'Change' && done?.sid != null && (stageOf(done!)?.index ?? 0) >= Stage.done.index) {
+              final line = done.subs.expand((x) => x.lines).elementAt(lineAt);
+              await Remote.changeRequest(done, type: kind, lineId: line.lid!, reason: note.text.trim().isEmpty ? kind : note.text.trim());
+              note.clear();
+              if (c.mounted) Navigator.pop(c);
+              if (mounted) toast(context, t('Got it. We will look at your request.'));
+              return;
+            }
             if (online) {
               if (!Api.signedIn) {
                 if (c.mounted) Navigator.pop(c);
@@ -545,6 +572,7 @@ class _HelpPageState extends State<HelpPage> {
 
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Wrap(spacing: gap, runSpacing: gap, children: [for (final x in ['Order', 'Payment', 'Wrong tyre', 'Change', 'Fitting', 'Warranty', 'Something else']) Chip2(t(x), on: topic == x, radio: true, bg: const Color(0x144B0D16), onTap: () { Feel.tick(); up(() => topic = x); })]),
+          _what(up),
           if (store.orders.isNotEmpty) ...[Padding(padding: const EdgeInsets.fromLTRB(4, 16, 4, 7), child: Text(t('Which order?'), style: ts(15, w: 700))), Wrap(spacing: gap, runSpacing: gap, children: [for (final o in store.orders.take(4)) Chip2(o.id, on: ord == o.id, bg: const Color(0x144B0D16), onTap: () => up(() => ord = ord == o.id ? null : o.id))])],
           Field(t('What happened?'), note, lines: 4, max: 600, onChanged: (_) => up(() {})),
           const SizedBox(height: 16),

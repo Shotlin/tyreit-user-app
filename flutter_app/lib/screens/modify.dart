@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../core/actions.dart';
 import '../core/feel.dart';
 import '../core/i18n.dart';
+import '../core/live.dart';
+import '../data/api.dart';
 import '../core/rules.dart';
 import '../core/store.dart';
 import '../data/catalog.dart';
@@ -37,6 +39,46 @@ class _ModifyState extends State<_Modify> {
   (int, int)? swapping;
   bool busy = false;
 
+  /// Connected build: a change the server has priced differently from the estimate, waiting for a second tap.
+  ({String id, int difference, String shape})? offer;
+  String get _shape => '$date|$slot|${address?.id}|${extrasOn.join()}|${lines.expand((x) => x).map((l) => '${l.sku}${l.qty}').join()}';
+  int get diff => offer != null && offer!.shape == _shape ? offer!.difference : bill.total - widget.o.bill.total;
+
+  Future<void> _send() async {
+    final o = widget.o, estimate = diff;
+    setState(() => busy = true);
+    try {
+      if (offer == null || offer!.shape != _shape) {
+        final now = [for (final (i, x) in o.subs.indexed) if (x.status == SubStatus.active) ...lines[i]];
+        final before = [for (final x in o.subs) if (x.status == SubStatus.active) ...x.lines];
+        String tyres(List<Line> l) => l.map((x) => '${x.sku}${x.qty}').join('|');
+        final p = await Remote.preview(o,
+            lines: tyres(now) == tyres(before) ? null : now, date: date == o.date ? null : date, slot: slot == o.slot && date == o.date ? null : slot,
+            addressId: address?.id == o.address?.id || address == null || address!.id.isEmpty ? null : address!.id, extrasOn: extrasOn.join() == o.extras.join() ? null : extrasOn);
+        offer = (id: p.id, difference: p.difference, shape: _shape);
+        if (p.difference != estimate) {
+          if (mounted) setState(() => busy = false);
+          return;
+        }
+      }
+      final change = offer!.difference;
+      var fresh = await Remote.confirm(o, offer!.id);
+      if (fresh.mayPay && fresh.due > 0) {
+        fresh = await Remote.pay(fresh, 'upi');
+        Remote.put(fresh);
+      }
+      Feel.bolt();
+      widget.onDone(change > 0 ? t('Test payment of {p} recorded. Your order is changed.', {'p': rupee(change)}) : t('Your order is changed.'));
+    } on Offline {
+      if (mounted) toast(context, t('No connection. Nothing was changed.'));
+      if (mounted) setState(() => busy = false);
+    } on ApiError catch (e) {
+      offer = null;
+      if (mounted) toast(context, t(apiSays(e)));
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   /// Tyres can be changed once they are paid for; before that, cancel and order again.
   bool get tyresOpen => widget.o.pay == Pay.paid;
   String get pin => address?.pin ?? store.pin;
@@ -44,6 +86,7 @@ class _ModifyState extends State<_Modify> {
   Bill get bill => orderBill(widget.o, subs, extrasOn, pin);
 
   Future<void> _save() async {
+    if (online) return _send();
     final diff = bill.total - widget.o.bill.total;
     setState(() => busy = true);
     try {
@@ -59,7 +102,7 @@ class _ModifyState extends State<_Modify> {
 
   @override
   Widget build(BuildContext context) {
-    final o = widget.o, diff = bill.total - o.bill.total;
+    final o = widget.o;
     final times = timesFor(o.service, date), from = [for (final d in nextDays(8, 0)) if (timesFor(o.service, dayKey(d)).isNotEmpty) d].take(7).toList();
     final dayOk = from.any((d) => dayKey(d) == date);
     final badAddress = o.service != Service.showroom && (address == null || (o.service == Service.pickup ? !canPickup(address!.pin) : deliveryRate(address!.pin) == null));
@@ -90,11 +133,11 @@ class _ModifyState extends State<_Modify> {
         for (final x in extras) Padding(padding: const EdgeInsets.only(bottom: gap), child: ExtraTile(x, on: extrasOn.contains(x.id), onTap: () => setState(() => extrasOn = extrasOn.contains(x.id) ? ([...extrasOn]..remove(x.id)) : [...extrasOn, x.id]))),
       ],
       const SizedBox(height: 16),
-      Kv(t('New total'), rupee(bill.total)),
+      Kv(t('New total'), rupee(o.bill.total + diff)),
       if (diff != 0) Kv(diff > 0 ? t('To pay now') : t('Back to you'), rupee(diff.abs())),
       const SizedBox(height: 14),
       Btn(busy ? t('Saving…') : diff > 0 ? t('Pay {p} and change', {'p': rupee(diff)}) : t('Save changes'), full: true, onTap: busy || badAddress || !dayOk && date != o.date ? null : _save),
-      if (diff > 0) Padding(padding: const EdgeInsets.only(top: 8), child: Text(t('Demo payment: no money moves. In the live app this opens the payment gateway. We never see your card or UPI PIN.'), style: ts(14, c: C.mute))),
+      if (diff > 0) Padding(padding: const EdgeInsets.only(top: 8), child: Text(t(online ? 'Test payment: no money moves. Do not type real card or bank details.' : 'Demo payment: no money moves. In the live app this opens the payment gateway. We never see your card or UPI PIN.'), style: ts(14, c: C.mute))),
     ]);
   }
 

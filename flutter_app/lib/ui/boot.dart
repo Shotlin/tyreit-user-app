@@ -1,4 +1,5 @@
 // What a connected build shows until the server's catalogue is in: the logo, a rolling tyre, and a way to retry.
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/live.dart';
 import '../core/store.dart';
@@ -18,11 +19,26 @@ class Boot extends StatefulWidget {
 
 class _BootState extends State<Boot> {
   bool failed = false;
+  late final Timer _tick;
+  late final AppLifecycleListener _life;
 
   @override
   void initState() {
     super.initState();
     _load();
+    _tick = Timer.periodic(const Duration(seconds: 12), (_) {
+      if (Remote.ready) Remote.poll();
+    });
+    _life = AppLifecycleListener(onResume: () {
+      if (Remote.ready) Remote.sync().catchError((_) {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick.cancel();
+    _life.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {

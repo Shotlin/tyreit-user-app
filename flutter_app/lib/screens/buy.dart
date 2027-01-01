@@ -7,6 +7,8 @@ import '../data/partners.dart';
 import '../core/actions.dart';
 import '../core/feel.dart';
 import '../core/i18n.dart';
+import '../core/live.dart';
+import '../data/api.dart';
 import '../core/rules.dart';
 import '../core/store.dart';
 import '../data/catalog.dart';
@@ -261,7 +263,8 @@ class SlotPick extends StatelessWidget {
                 return Tap(onTap: () { Feel.tick(); if (f.isNotEmpty) on(k, f.contains(slot) ? slot : f.first); }, checked: a, radio: true, label: '${dayName(from[i], long: true)} ${dayMonth(from[i])}', child: AnimatedContainer(duration: const Duration(milliseconds: 220), width: 68, decoration: BoxDecoration(color: a ? C.maroon : const Color(0xE6FFFFFF), borderRadius: BorderRadius.circular(20)), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text(dayName(from[i]), style: ts(14, w: 650, c: a ? C.butter : C.maroon)), Text('${from[i].day}', style: ts(26, w: 800, c: a ? C.butter : C.maroon, h: 1.1))])));
               })),
       const SizedBox(height: 14),
-      if (del)
+      if (free.isEmpty) Padding(padding: const EdgeInsets.all(12), child: Text(t('No times left on this day.'), textAlign: TextAlign.center, style: ts(18, w: 700)))
+      else if (del)
         for (final w in free) Padding(padding: const EdgeInsets.only(bottom: gap), child: Tile(bg: slot == w ? C.maroon : C.white, r: 20, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16), checked: slot == w, radio: true, label: slotText(w), onTap: () { Feel.tick(); on(date, w); }, child: Row(children: [Expanded(child: Text(slotText(w), style: ts(18, w: 700, c: slot == w ? C.butter : null))), if (slot == w) const Mark()])))
       else
         Center(child: LayoutBuilder(builder: (_, b) { final z = math.min(b.maxWidth, 330.0); return Dial(key: ValueKey(date), size: z, labels: [for (final x in free) x == asap ? t('Soonest') : x], value: math.max(0, free.indexOf(slot)), ring: ring, onChange: (i) => on(date, free[i]), center: IgnorePointer(child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11), decoration: BoxDecoration(color: C.maroon, borderRadius: BorderRadius.circular(16)), child: Text(slot == asap ? t('Soonest') : slot, style: ts(27, w: 800, c: C.butter, h: 1))))); })),
@@ -321,6 +324,7 @@ class _CheckoutState extends State<Checkout> {
   @override
   void initState() {
     super.initState();
+    if (online) Remote.forgetTimes();
     final d = store.draft;
     if (store.cart.isNotEmpty && (d == null || !days(store).any((x) => dayKey(x) == d.date) || tooSoon(d.date, d.slot))) store.draft = makeDraft(store);
     // Pickup was chosen earlier and the cart has since gained a truck or loader tyre.
@@ -342,12 +346,21 @@ class _CheckoutState extends State<Checkout> {
       Feel.no();
       toast(context, t('That time is now too close. Pick a later one.'));
       final k = dayKey(days(s).first);
-      _up((d) => d.copy(date: k, slot: timesFor(d.service, k).first));
+      _up((d) => d.copy(date: k, slot: timesFor(d.service, k).firstOrNull ?? d.slot));
       return setState(() => step = s.draft!.service == Service.showroom ? 1 : 2);
     }
     setState(() => busy = true);
     try {
-      if (needsCheck(s)) {
+      if (online) {
+        // The server decides whether the partner has to confirm stock before any money moves.
+        final o = await Remote.hold();
+        if (o.pay == Pay.hold && o.ask == null) {
+          Remote.placed(o);
+          if (mounted) Go.swap(context, '/order/${o.id}');
+        } else if (mounted) {
+          Go.to(context, '/pay');
+        }
+      } else if (needsCheck(s)) {
         await server(900);
         final o = place(Pay.hold, '');
         if (mounted) Go.swap(context, '/order/${o.id}');
@@ -357,6 +370,12 @@ class _CheckoutState extends State<Checkout> {
       }
     } on Taken {
       if (mounted) _race();
+    } on ApiError catch (e) {
+      Remote.forgetTimes();
+      if (mounted) {
+        toast(context, t(apiSays(e)));
+        setState(() {});
+      }
     } on Offline {
       if (mounted) toast(context, t('No connection. Nothing was booked. Try again.'), t('Retry'), _finish);
     } finally {
@@ -539,7 +558,13 @@ class _PayPageState extends State<PayPage> {
   late final Timer tm = Timer.periodic(const Duration(seconds: 1), (_) {
     if (mounted) setState(() {});
   });
-  late final int total = widget.id != null ? store.order(widget.id)?.bill.total ?? 0 : store.draft != null && store.cart.isNotEmpty ? draftBill(store).total : 0;
+  late final int total = online ? _due : widget.id != null ? store.order(widget.id)?.bill.total ?? 0 : store.draft != null && store.cart.isNotEmpty ? draftBill(store).total : 0;
+  /// What the server asks for: the held order, or what is still owed on a placed one.
+  int get _due {
+    final o = widget.id == null ? Remote.held : store.order(widget.id!);
+    return o == null ? 0 : o.due > 0 ? o.due : o.bill.total;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -560,13 +585,28 @@ class _PayPageState extends State<PayPage> {
       return Go.back(context);
     }
     final held = widget.id == null ? null : store.order(widget.id!);
-    if (held != null && tooSoon(held.date, held.slot)) {
+    if (!online && held != null && tooSoon(held.date, held.slot)) {
       final k = dayKey(days(store).first), f = timesFor(held.service, k).first;
       patch(held.id, (o) => o.copy(date: k, slot: f));
       toast(context, t('Your time had passed. We moved it to {d}.', {'d': '${dayMonth(fromKey(k))}, ${slotText(f)}'}));
     }
     setState(() => st = 'work');
     Feel.play('roll', .4);
+    if (online) {
+      try {
+        final done = await Remote.pay(widget.id == null ? Remote.held! : store.order(widget.id!)!, m);
+        widget.id == null ? Remote.placed(done) : Remote.put(done);
+        if (mounted) Go.swap(context, done.pay == Pay.paid && !done.mayPay ? '/done/${done.id}' : '/waiting/${done.id}');
+      } on Offline {
+        if (mounted) setState(() { st = 'offline'; k++; });
+      } on ApiError catch (e) {
+        if (!mounted) return;
+        toast(context, t(apiSays(e)));
+        if (e.code == 'HOLD_EXPIRED') store.set((s) => s.hold = null);
+        setState(() { st = 'failed'; k++; });
+      }
+      return;
+    }
     try {
       await server(1900);
       final r = store.bench.pay;
@@ -590,12 +630,12 @@ class _PayPageState extends State<PayPage> {
   @override
   Widget build(BuildContext context) => Watch((context, s) {
         final o = widget.id == null ? null : s.order(widget.id), hold = s.hold;
-        if (total == 0 || (widget.id != null && o?.pay != Pay.hold && st == 'pick')) return Page2(header: Top(t('Payment')), children: [const SizedBox(height: 60), Center(child: Shout(t('Nothing to pay'), size: 36)), const SizedBox(height: 18), Center(child: Btn(t('See my orders'), onTap: () => Go.to(context, '/orders')))]);
+        if (total == 0 || (widget.id != null && o?.pay != Pay.hold && !(o?.mayPay ?? false) && st == 'pick')) return Page2(header: Top(t('Payment')), children: [const SizedBox(height: 60), Center(child: Shout(t('Nothing to pay'), size: 36)), const SizedBox(height: 18), Center(child: Btn(t('See my orders'), onTap: () => Go.to(context, '/orders')))]);
         final left = widget.id != null ? null : math.max(0, (((hold?.until ?? 0) - DateTime.now().millisecondsSinceEpoch) / 1000).ceil()), work = st == 'work', dead = widget.id == null && !work && (hold == null || left == 0 || hold.key != cartKey(s));
         return PopScope(
             canPop: !work,
             child: Page2(
-                bg: C.maroon, pattern: .06, header: Top(t('Payment')),
+                bg: C.maroon, pattern: .06, header: Top(t(online ? 'Test payment' : 'Payment')),
                 bar: dead ? null : SizedBox(height: 80, child: work ? Semantics(container: true, liveRegion: true, child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [const ColorFiltered(colorFilter: brighter, child: Rolling(s: 56)), const SizedBox(width: 14), Text(t('Talking to your bank…'), style: ts(18, w: 700))])) : RoadSlide(key: ValueKey(k), label: t('Slide to pay {p}', {'p': rupee(total)}), onDone: _pay)),
                 children: [
                   Padding(padding: const EdgeInsets.fromLTRB(6, 0, 6, 4), child: Price(total, size: 72, c: C.butter)),
@@ -610,7 +650,7 @@ class _PayPageState extends State<PayPage> {
                         final a = m == id, fg = a ? C.maroon : C.butter;
                         return Padding(padding: const EdgeInsets.only(bottom: gap), child: Reveal(from: const Offset(90, 0), delay: i * 70, child: Tile(bg: a ? C.marigold : const Color(0x1FFFFFFF), r: 24, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17), checked: a, radio: true, label: '${t(n)}, ${t(d)}', onTap: work ? null : () { Feel.tick(); setState(() => m = id); }, child: Row(children: [Ico(ic, c: fg, s: 28), const SizedBox(width: 16), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(t(n), style: ts(21, w: 800, c: fg)), Text(t(d), style: ts(15, c: fg))])), if (a) const Mark(s: 30)]))));
                       }(),
-                    Padding(padding: const EdgeInsets.fromLTRB(6, 12, 6, 0), child: Text(t('Demo payment: no money moves. In the live app this opens the payment gateway. We never see your card or UPI PIN.'), style: ts(15))),
+                    Padding(padding: const EdgeInsets.fromLTRB(6, 12, 6, 0), child: Text(t(online ? 'Test payment: no money moves. Do not type real card or bank details.' : 'Demo payment: no money moves. In the live app this opens the payment gateway. We never see your card or UPI PIN.'), style: ts(15))),
                   ],
                 ]));
       });
@@ -674,6 +714,12 @@ class _WaitingState extends State<Waiting> {
   Future<void> _check() async {
     setState(() => busy = true);
     try {
+      if (online) {
+        final now = await Remote.refresh(store.order(widget.id)!);
+        if (mounted && now.pay != Pay.paid) toast(context, t('Still waiting for the bank'));
+        if (mounted) setState(() => busy = false);
+        return;
+      }
       await server(1200);
       final r = store.bench.pay;
       if (!mounted) return;

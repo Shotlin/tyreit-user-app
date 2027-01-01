@@ -41,7 +41,13 @@ List<String> freeSlots(String day) => [
 /// Delivery windows for one day.
 List<String> freeWindows(String day) => [if (isToday(day) && !tooSoon(day, asap)) asap, for (final w in Config.windows) if (!tooSoon(day, w)) w];
 
-List<String> timesFor(Service s, String day) => s == Service.delivery ? freeWindows(day) : freeSlots(day);
+List<String> timesFor(Service s, String day) {
+  if (online) {
+    final f = Remote.times(s, day);
+    if (f != null) return f;
+  }
+  return s == Service.delivery ? freeWindows(day) : freeSlots(day);
+}
 
 Draft makeDraft(Store s) {
   final k = dayKey(days(s).first);

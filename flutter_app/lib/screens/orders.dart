@@ -8,6 +8,7 @@ import '../core/actions.dart';
 import '../core/feel.dart';
 import '../core/i18n.dart';
 import '../core/live.dart';
+import '../data/api.dart';
 import '../core/invoice.dart';
 import '../core/rules.dart';
 import '../core/store.dart';
@@ -165,7 +166,23 @@ class OrderPage extends StatelessWidget {
           Go.to(context, '/cart');
         }
 
-        void kill(int k) => sheet(context, live(o).length > 1 ? t('Cancel these tyres?') : t('Cancel the order?'), (c) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Text(paid ? t('{p} goes back to the way you paid, in 5 to 7 working days.', {'p': rupee(refundOf(o, k))}) : t('Nothing was charged, so nothing to refund.')), const SizedBox(height: 18), Row(children: [Btn(t('Yes, cancel'), kind: Kind.soft, onTap: () { cancelSub(o.id, k); Navigator.pop(c); toast(context, t('Cancelled')); }), const SizedBox(width: gap), Expanded(child: Btn(t('Keep it'), full: true, onTap: () => Navigator.pop(c)))])]));
+        void kill(int k) => sheet(context, live(o).length > 1 ? t('Cancel these tyres?') : t('Cancel the order?'), (c) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Text(online && paid ? t('This was a test payment, so no real money moves either way.') : paid ? t('{p} goes back to the way you paid, in 5 to 7 working days.', {'p': rupee(refundOf(o, k))}) : t('Nothing was charged, so nothing to refund.')), const SizedBox(height: 18), Row(children: [Btn(t('Yes, cancel'), kind: Kind.soft, onTap: () async {
+          Navigator.pop(c);
+          if (online) {
+            try {
+              await Remote.cancel(o, k);
+            } on Offline {
+              if (context.mounted) toast(context, t('No connection. Try again.'));
+              return;
+            } on ApiError catch (e) {
+              if (context.mounted) toast(context, t(apiSays(e)));
+              return;
+            }
+          } else {
+            cancelSub(o.id, k);
+          }
+          if (context.mounted) toast(context, t('Cancelled'));
+        }), const SizedBox(width: gap), Expanded(child: Btn(t('Keep it'), full: true, onTap: () => Navigator.pop(c)))])]));
         Future<void> bill(int k) async {
           Feel.bolt();
           try {
@@ -193,9 +210,12 @@ class OrderPage extends StatelessWidget {
                     : o.ask!
                         ? [Text(t('The service partner has your tyres'), style: ts(22, w: 800)), const SizedBox(height: 6), Text(t('Pay now to book your slot.')), const SizedBox(height: 12), Btn(t('Pay {p}', {'p': rupee(o.bill.total)}), full: true, onTap: () => Go.to(context, '/pay/${o.id}'))]
                         : [Text(t('Sorry, they are gone'), style: ts(22, w: 800)), const SizedBox(height: 6), Text(t('You paid nothing. Here are other tyres in your size.')), const SizedBox(height: 12), Btn(t('See other tyres'), full: true, onTap: () => Go.to(context, '/shop'))])),
-          if (onRoad(o)) Tile(bg: C.night, padding: EdgeInsets.zero, height: 170, onTap: () => Go.to(context, '/track/${o.id}'), label: t('Watch it on the map'), child: Stack(children: [Positioned.fill(child: LiveMap(o, still: true)), Positioned(left: 16, bottom: 14, child: IgnorePointer(child: Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11), decoration: BoxDecoration(color: C.butter, borderRadius: BorderRadius.circular(16)), child: Row(children: [Text(t('Watch it on the map'), style: ts(17, w: 750, c: C.maroon)), const SizedBox(width: 8), const Ico('next', s: 18, c: C.maroon)]))))])),
+          // The server does not send the driver's position, so a connected build shows no map.
+          if (!online && onRoad(o)) Tile(bg: C.night, padding: EdgeInsets.zero, height: 170, onTap: () => Go.to(context, '/track/${o.id}'), label: t('Watch it on the map'), child: Stack(children: [Positioned.fill(child: LiveMap(o, still: true)), Positioned(left: 16, bottom: 14, child: IgnorePointer(child: Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11), decoration: BoxDecoration(color: C.butter, borderRadius: BorderRadius.circular(16)), child: Row(children: [Text(t('Watch it on the map'), style: ts(17, w: 750, c: C.maroon)), const SizedBox(width: 8), const Ico('next', s: 18, c: C.maroon)]))))])),
           if (stage != null && (paid || o.pay == Pay.pending)) Tile(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 30), child: _Road(o)),
-          if (paid && stage != null && i < 4)
+          // Money still owed on a placed order, such as a job added at the workshop.
+          if (online && paid && o.mayPay && o.due > 0) Tile(bg: C.marigold, child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Text(t('More to pay'), style: ts(22, w: 800)), const SizedBox(height: 12), Btn(t('Pay {p}', {'p': rupee(o.due)}), full: true, onTap: () => Go.to(context, '/pay/${o.id}'))])),
+          if (paid && stage != null && i < 4 && o.otp.isNotEmpty)
             Tile(bg: C.maroon, pattern: .07, child: Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(o.service == Service.delivery ? t('Delivery code') : o.service == Service.pickup ? t('Car handover code') : t('Check-in code'), style: ts(21, w: 800)), const SizedBox(height: 4), Text(o.service == Service.delivery ? t('Tell it only when the tyres are in your hands.') : o.service == Service.pickup ? t('The driver needs it to take your car, and to give it back.') : t('Show it to the service partner.'), style: ts(15))])), const SizedBox(width: 14), Text(o.otp, style: ts(46, w: 800, tab: true, ls: .03))])),
           if (o.service == Service.pickup && paid && stage != null)
             Tile(
@@ -216,19 +236,21 @@ class OrderPage extends StatelessWidget {
               Row(children: [Expanded(child: Text('${t('Service partner')} · ${t(partnerById(x.seller).area)}', style: ts(16, w: 750))), if (x.status != SubStatus.active) Text(x.status == SubStatus.refunded ? t('Refund started') : t('Cancelled'), style: ts(15, w: 750, c: C.redDeep))]),
               if (x.status == SubStatus.active) Padding(padding: const EdgeInsets.only(top: 6), child: ContactRow(partnerById(x.seller), message: 'Hello, I am writing about my Tyre It order.')),
               for (final l in x.lines) Opacity(opacity: x.status == SubStatus.active ? 1 : .5, child: Padding(padding: const EdgeInsets.only(top: 10), child: Row(children: [TyrePic(tyreBySku(l.sku).img, h: 62), const SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('${l.qty} × ${tyreBySku(l.sku).name}', style: ts(18, w: 750)), Text(tyreBySku(l.sku).size, style: ts(15, c: C.mute))])), Text(rupee(l.price * l.qty), style: ts(17, w: 700))]))),
-              if (x.status == SubStatus.active && change) Tap(onTap: () => kill(k), child: SizedBox(height: 48, child: Align(alignment: Alignment.centerLeft, widthFactor: 1, child: Text(o.subs.length > 1 ? t('Cancel these tyres') : t('Cancel order'), style: ts(16, w: 700, c: C.redDeep))))),
+              if (x.status == SubStatus.active && change && (!online || o.mayCancel)) Tap(onTap: () => kill(k), child: SizedBox(height: 48, child: Align(alignment: Alignment.centerLeft, widthFactor: 1, child: Text(o.subs.length > 1 ? t('Cancel these tyres') : t('Cancel order'), style: ts(16, w: 700, c: C.redDeep))))),
             ])),
           if (car != null) Tile(bg: C.blush, height: 142, padding: EdgeInsets.zero, child: Stack(children: [Positioned(right: -10, bottom: 8, child: CarIn(vehicleById(car.vehicle), w: 226, from: 280, delay: 400)), Positioned(left: 20, top: 17, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(vehicleById(car.vehicle).model, style: ts(23, w: 800)), Text(car.plate.isEmpty ? carSizeText(car) : car.plate, style: ts(15))]))])),
           Tile(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [BillRows(o.bill), if (o.extras.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(extras.where((x) => o.extras.contains(x.id)).map((x) => t(x.name)).join(', '), style: ts(15, c: C.mute))), if (o.ref.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(t('Payment number {r}', {'r': o.ref}), style: ts(14, c: C.mute)))])),
-          if (paid)
+          if (paid && (!online || i >= 4))
             Tile(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (!online) ...[
               Text(t('Invoices'), style: ts(21, w: 800)),
               const SizedBox(height: 5),
               Text(t('The tyre invoice comes with your order. Fitting or delivery is billed by Tyre It.'), style: ts(16)),
               const SizedBox(height: 12),
               for (var k = 0; k < o.subs.length; k++) Padding(padding: const EdgeInsets.only(bottom: gap), child: Btn(o.subs.length > 1 ? t('Tyre invoice {n}', {'n': k + 1}) : t('Tyre invoice'), icon: 'doc', sm: true, kind: Kind.soft, full: true, onTap: () => bill(k))),
               if (o.bill.total > o.bill.tyres) Btn(t('Service invoice'), icon: 'doc', sm: true, kind: Kind.soft, full: true, onTap: () => bill(-1)),
+              ],
               if (i >= 4) Padding(padding: const EdgeInsets.only(top: gap), child: Btn(t('Open the warranty card'), icon: 'shield', sm: true, kind: Kind.marigold, full: true, onTap: () => Go.to(context, '/care'))),
             ])),
           if (stage == Stage.completed)
@@ -239,7 +261,7 @@ class OrderPage extends StatelessWidget {
               const SizedBox(height: 10),
               Row(children: [for (var n = 1; n <= 5; n++) Expanded(child: Tap(onTap: () { Feel.bolt(); if (online) Remote.review(o, n).catchError((_) {}); patch(o.id, (o) => o.copy(reviewed: n)); }, label: t('{n} of 5', {'n': n}), checked: o.reviewed == n, radio: true, child: Spring(to: o.reviewed >= n ? 1 : 0, delay: Duration(milliseconds: n * 60), spring: Springs.soft, builder: (_, v, k) => Opacity(opacity: .28 + .72 * v.clamp(0, 1), child: Transform.rotate(angle: v * math.pi * 2, child: k)), child: const Padding(padding: EdgeInsets.all(3), child: Pic('tyre-side', h: 56, cache: 180)))))]),
             ])),
-          if (change && o.pay != Pay.pending) Btn(t('Modify order'), icon: 'spanner', full: true, onTap: () => modifyOrder(context, o)),
+          if (change && o.pay != Pay.pending && (!online || o.mayModify)) Btn(t('Modify order'), icon: 'spanner', full: true, onTap: () => modifyOrder(context, o)),
           if (stage != null && paid && i >= 3)
             Tile(
                 bg: C.mint,
@@ -362,7 +384,7 @@ class Track extends StatelessWidget {
                                       SizedBox(height: 128, child: Crew(o.service, h: 128)),
                                     ]),
                                     const SizedBox(height: 12),
-                                    Tile(bg: C.marigold, r: 22, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12), child: Row(children: [Expanded(child: Text(pick ? t('Car handover code') : t('Delivery code'), style: ts(18, w: 750))), Text(o.otp, style: ts(32, w: 800, tab: true, ls: .03))])),
+                                    if (o.otp.isNotEmpty) Tile(bg: C.marigold, r: 22, padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12), child: Row(children: [Expanded(child: Text(pick ? t('Car handover code') : t('Delivery code'), style: ts(18, w: 750))), Text(o.otp, style: ts(32, w: 800, tab: true, ls: .03))])),
                                     const SizedBox(height: 10),
                                     Text(t('Sample journey for this demo. In the live app the map follows the driver’s phone.'), style: ts(14)),
                                   ])))))),
