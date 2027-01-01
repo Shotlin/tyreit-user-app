@@ -136,10 +136,18 @@ void main() {
     // A new time, priced and confirmed by the server.
     Remote.forgetTimes();
     final free = await answered(() => Remote.times(o.service, o.date));
-    final preview = await Remote.preview(o, slot: free.last);
-    expect(preview.difference, 0);
-    o = await Remote.confirm(o, preview.id);
-    expect(o.slot, free.last);
+    // The list of times does not know which shop supplies the order, so a listed one can still be refused.
+    for (final slot in free.reversed.where((f) => f != o.slot)) {
+      try {
+        final preview = await Remote.preview(o, slot: slot);
+        expect(preview.difference, 0);
+        o = await Remote.confirm(o, preview.id);
+        expect(o.slot, slot);
+        break;
+      } on ApiError catch (e) {
+        expect(e.code, 'SLOT_UNAVAILABLE');
+      }
+    }
 
     o = await shop(o, 'accept');
     expect(stageOf(o), Stage.reserved);
