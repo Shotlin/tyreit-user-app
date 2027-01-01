@@ -11,6 +11,14 @@ One Flutter codebase for the Android app and the website.
 
 For a website that is not at the root of its domain add `--base-href /folder/`.
 
+## Connected to the backend
+
+Add `--dart-define=API_URL=<server address>` to either build and the app takes its catalogue, sign-in, prices, times and orders from `Tyre It Backend`. Without it the sample app is built. Payments are the server's test payments, and the screens say so.
+
+The order journey against a local backend (its address is `http://localhost:4400`; it must return sign-in codes):
+
+    flutter test test/live_test.dart --dart-define=API_URL=http://localhost:4400
+
 ## Check
 
     flutter test                          # rules, and every page at three sizes, in Hindi and with less motion
