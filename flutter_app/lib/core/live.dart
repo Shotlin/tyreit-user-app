@@ -2,6 +2,7 @@
 // screens already read, so nothing looks different. Used only when [online].
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart' show debugPrint;
 import '../data/api.dart';
 import '../data/catalog.dart';
 import '../data/config.dart';
@@ -314,7 +315,14 @@ class Remote {
     return sid;
   }
 
-  static Future<String?> saveAddress(String? id) async {
+  static final _saving = <String, Future<String?>>{};
+
+  /// Once, even if the price and the order ask at the same moment.
+  static Future<String?> saveAddress(String? id) => _saving[id ?? ''] ??= _saveAddress(id).whenComplete(() {
+        _saving.remove(id ?? ''); // returns this same future, which must not be waited on
+      });
+
+  static Future<String?> _saveAddress(String? id) async {
     final a = store.addresses.where((x) => x.id == id).firstOrNull;
     if (a == null || _synced(a.id)) return a?.id;
     final at = RegExp(r'(-?\d+\.\d+),\s*(-?\d+\.\d+)').firstMatch(a.map ?? '');
@@ -346,6 +354,7 @@ class Remote {
   static Bill _bill(Json b) => Bill(tyres: _rs(b['itemsPaise']), fitting: _rs(b['fittingPaise']), fittingFree: b['fittingFree'] == true, extras: _rs(b['extrasPaise']), fee: _rs(b['serviceFeePaise']), total: _rs(b['totalPaise']));
 
   static String _quoted = '';
+  static ({String key, DateTime at}) _failed = (key: '', at: DateTime(0));
   static Bill? _quoteBill;
 
   /// The server's bill for what is in checkout. Until it answers, the app's own estimate shows.
@@ -353,16 +362,28 @@ class Remote {
     if (!Api.signedIn || s.draft == null || s.cart.isEmpty) return null;
     final k = _key(s);
     if (k == _quoted) return _quoteBill;
+    // A price that just failed is not asked for again at every redraw.
+    if (k == _failed.key && DateTime.now().difference(_failed.at).inSeconds < 5) return null;
     _quoted = k;
     _quoteBill = null;
     () async {
       try {
+        // Pickup and delivery are priced from a saved address. Saving it changes the key, so this asks again.
+        if (s.draft!.service != Service.showroom && !_synced(s.draft!.address)) {
+          await saveAddress(s.draft!.address);
+          return;
+        }
         final q = await Api.send('POST', '/v1/quotes', body: _basket(s));
         if (_quoted == k) {
           _quoteBill = _bill(_m(q['bill']));
           store.set((_) {});
         }
-      } catch (_) {/* checkout asks again, and says why */}
+      } catch (e) {
+        // Asked again at the next redraw; checkout says why if it still fails.
+        debugPrint('No quote: $e');
+        _failed = (key: k, at: DateTime.now());
+        if (_quoted == k) _quoted = '';
+      }
     }();
     return null;
   }
